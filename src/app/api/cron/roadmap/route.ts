@@ -18,6 +18,10 @@ import { verifySecret } from '@/lib/auth/verify-secret'
 export const maxDuration = 300
 export const dynamic = 'force-dynamic'
 
+const PROJECT_BATCH_CONCURRENCY = 5
+const PIPELINE_DEADLINE_MS = 150_000
+const LOOP_STOP_MS = 220_000
+
 export async function GET(request: Request) {
   const authHeader = request.headers.get('authorization')
   const cronSecret = process.env.CRON_SECRET
@@ -26,31 +30,56 @@ export async function GET(request: Request) {
   }
 
   const supabase = createAdminClient()
+  const targetProjectId = new URL(request.url).searchParams.get('projectId')?.trim() || null
 
-  // All active projects.
-  const { data: projects } = await supabase
+  // All active projects (least-recently-updated first so any >5 overflow rotates fairly).
+  let query = supabase
     .from('projects')
     .select('id')
     .eq('status', 'active')
     .order('updated_at', { ascending: true })
     .limit(200)
 
+  if (targetProjectId) {
+    query = query.eq('id', targetProjectId)
+  }
+
+  const { data: projects } = await query
+
   const ids = (projects ?? []).map((p: { id: string }) => p.id)
   const summaries: Array<{ projectId: string; durationMs: number }> = []
   const errors: string[] = []
 
   const loopStarted = Date.now()
+  const deadlineMs = loopStarted + PIPELINE_DEADLINE_MS
   let timedOut = false
-  for (const projectId of ids) {
-    if (Date.now() - loopStarted > 260_000) { timedOut = true; break }
-    try {
-      const result = await runDailyPipeline(supabase, projectId, { source: 'cron' })
-      summaries.push({ projectId, durationMs: result.durationMs })
-    } catch (err) {
-      errors.push(
-        `${projectId}: ${err instanceof Error ? err.message : String(err)}`,
-      )
+
+  for (let i = 0; i < ids.length; i += PROJECT_BATCH_CONCURRENCY) {
+    if (Date.now() - loopStarted > LOOP_STOP_MS) {
+      timedOut = true
+      break
     }
+    const batch = ids.slice(i, i + PROJECT_BATCH_CONCURRENCY)
+    await Promise.all(
+      batch.map(async (projectId) => {
+        try {
+          const result = await runDailyPipeline(supabase, projectId, {
+            source: 'cron',
+            prdLimit: 1,
+            deadlineMs,
+          })
+          summaries.push({ projectId, durationMs: result.durationMs })
+          await supabase
+            .from('projects')
+            .update({ updated_at: new Date().toISOString() })
+            .eq('id', projectId)
+        } catch (err) {
+          errors.push(
+            `${projectId}: ${err instanceof Error ? err.message : String(err)}`,
+          )
+        }
+      }),
+    )
   }
 
   return NextResponse.json({

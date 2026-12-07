@@ -50,6 +50,10 @@ export async function runDailyPipeline(
     fast?: boolean
     /** What to label the funnel-anomaly source as (cron, manual, webhook…). */
     source?: 'cron' | 'manual' | 'webhook' | 'backtest'
+    /** Maximum PRDs to backfill in step 8 (defaults to 5). */
+    prdLimit?: number
+    /** Unix epoch ms deadline after which optional slow LLM steps are skipped. */
+    deadlineMs?: number
   } = {},
 ): Promise<DailyPipelineResult> {
   const startedAt = Date.now()
@@ -57,6 +61,8 @@ export async function runDailyPipeline(
   const fast = options.fast === true
   const skipSynthesis = options.skipSynthesis === true || fast
   const source = options.source ?? 'cron'
+  const prdLimit = Math.max(0, options.prdLimit ?? 5)
+  const pastDeadline = () => options.deadlineMs !== undefined && Date.now() >= options.deadlineMs
 
   const result: DailyPipelineResult = {
     projectId,
@@ -92,7 +98,7 @@ export async function runDailyPipeline(
   )
 
   // 2. Signal triage (LLM synthesis: signals → briefs)
-  if (!skipSynthesis && !dryRun) {
+  if (!skipSynthesis && !dryRun && !pastDeadline()) {
     result.steps.synthesis = await safeRun(async () => {
       const out = await generateRoadmap(projectId)
       return {
@@ -104,7 +110,9 @@ export async function runDailyPipeline(
       }
     })
   } else {
-    result.steps.synthesis = { skipped: dryRun ? 'dryRun' : 'skipSynthesis' }
+    result.steps.synthesis = {
+      skipped: dryRun ? 'dryRun' : skipSynthesis ? 'skipSynthesis' : 'deadline',
+    }
   }
 
   // 3. Cold-start cluster (file any unfiled items)
@@ -178,8 +186,11 @@ export async function runDailyPipeline(
   // Fast mode skips this entirely (PRD generation is slow LLM work; the next
   // cron will catch up). Each item still auto-generates its own PRD on first
   // open if needed.
-  if (!dryRun && !fast) {
+  if (!dryRun && !fast && prdLimit > 0) {
     result.steps.prdBackfill = await safeRun(async () => {
+      if (pastDeadline()) {
+        return { attempted: 0, generated: 0, skippedByDeadline: true, errors: [] as string[] }
+      }
       const { data: needsPrd } = await supabase
         .from('roadmap_items')
         .select('id')
@@ -188,10 +199,15 @@ export async function runDailyPipeline(
         .in('status', ['proposed', 'approved'])
         .is('prd_content', null)
         .order('rank', { ascending: true })
-        .limit(5)
+        .limit(prdLimit)
       const generated: string[] = []
       const errors: string[] = []
+      let skippedByDeadline = false
       for (const row of (needsPrd ?? []) as Array<{ id: string }>) {
+        if (pastDeadline()) {
+          skippedByDeadline = true
+          break
+        }
         try {
           await generatePRD(row.id)
           generated.push(row.id)
@@ -199,10 +215,17 @@ export async function runDailyPipeline(
           errors.push(`${row.id}: ${err instanceof Error ? err.message : String(err)}`)
         }
       }
-      return { attempted: needsPrd?.length ?? 0, generated: generated.length, errors }
+      return {
+        attempted: needsPrd?.length ?? 0,
+        generated: generated.length,
+        skippedByDeadline,
+        errors,
+      }
     })
   } else {
-    result.steps.prdBackfill = { skipped: dryRun ? 'dryRun' : 'fast' }
+    result.steps.prdBackfill = {
+      skipped: dryRun ? 'dryRun' : fast ? 'fast' : 'prdLimit=0',
+    }
   }
 
   // Final-state snapshot for the UI's "what changed" indicator.
