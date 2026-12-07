@@ -1,12 +1,59 @@
+import type { Metadata } from 'next'
 import { getUser } from '@/lib/supabase/auth-helpers'
 import { LOGIN_URL, OWNER_DASHBOARD_URL } from '@/lib/app-routes'
 import { CopyPrompt, AgentOneLiner } from './_components/copy-prompt'
+import { MobileNavMenu } from './_components/mobile-nav-menu'
+import { TrackedLink } from './_components/tracked-link'
+import { SITE_URL } from '@/lib/site-config'
 import Link from 'next/link'
+
+export const metadata: Metadata = {
+  alternates: { canonical: '/' },
+}
+
+const HOME_JSON_LD = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: 'Ships Itself',
+    url: SITE_URL,
+    sameAs: ['https://github.com/msanchezgrice/selfimprove'],
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'Ships Itself',
+    applicationCategory: 'DeveloperApplication',
+    operatingSystem: 'Web',
+    url: SITE_URL,
+    description:
+      'AI product management for indie developers and solo SaaS founders. Turns user feedback, analytics, and error signals into a prioritized roadmap, PRDs, and tested pull requests.',
+    offers: [
+      { '@type': 'Offer', name: 'Free', price: '0', priceCurrency: 'USD' },
+      { '@type': 'Offer', name: 'Pro', price: '49', priceCurrency: 'USD' },
+      { '@type': 'Offer', name: 'Autonomous', price: '199', priceCurrency: 'USD' },
+    ],
+  },
+]
 
 export default async function Home() {
   const user = await getUser()
+  const mobileNavItems = [
+    { href: '#how-it-works', label: 'How it works' },
+    { href: '/pricing', label: 'Pricing' },
+    { href: '/docs', label: 'Docs' },
+    { href: '/blog', label: 'Blog' },
+    ...(user
+      ? [{ href: OWNER_DASHBOARD_URL, label: 'Dashboard' }]
+      : [{ href: LOGIN_URL, label: 'Log in' }]),
+  ]
+
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(HOME_JSON_LD) }}
+      />
       {/* ===== FIXED NAV ===== */}
       <nav
         className="fixed top-0 w-full z-50 py-4 border-b border-border"
@@ -20,7 +67,7 @@ export default async function Home() {
           <Link href="/" className="text-lg font-bold tracking-tight text-text no-underline">
             Ships <span className="text-accent">Itself</span>
           </Link>
-          <div className="flex gap-8 items-center max-sm:gap-4">
+          <div className="flex gap-8 items-center max-sm:gap-2.5">
             <a
               href="#how-it-works"
               className="text-text-secondary text-sm font-medium no-underline hover:text-text transition-colors hidden sm:inline"
@@ -33,12 +80,18 @@ export default async function Home() {
             >
               Pricing
             </a>
-            <a
+            <Link
               href="/docs"
               className="text-text-secondary text-sm font-medium no-underline hover:text-text transition-colors hidden sm:inline"
             >
               Docs
-            </a>
+            </Link>
+            <Link
+              href="/blog"
+              className="text-text-secondary text-sm font-medium no-underline hover:text-text transition-colors hidden sm:inline"
+            >
+              Blog
+            </Link>
             {user ? (
               <Link
                 href={OWNER_DASHBOARD_URL}
@@ -54,18 +107,22 @@ export default async function Home() {
                 >
                   Log in
                 </a>
-                <a
+                <TrackedLink
                   href={LOGIN_URL}
+                  eventName="cta_clicked"
+                  eventProps={{ location: 'nav', target: 'get_started' }}
                   className="bg-accent text-white px-[18px] py-2 rounded-lg text-sm font-semibold no-underline hover:bg-accent-hover transition-colors"
                 >
                   Get Started
-                </a>
+                </TrackedLink>
               </>
             )}
+            <MobileNavMenu items={mobileNavItems} breakpointClass="sm:hidden" />
           </div>
         </div>
       </nav>
 
+      <main>
       {/* ===== HERO ===== */}
       <section className="pt-[160px] pb-[100px] px-6 text-center max-w-[820px] mx-auto max-md:pt-[130px] max-md:pb-[60px]">
         <div
@@ -99,12 +156,14 @@ export default async function Home() {
         </p>
 
         <div className="flex gap-3.5 justify-center flex-wrap mb-4">
-          <a
+          <TrackedLink
             href={user ? OWNER_DASHBOARD_URL : LOGIN_URL}
+            eventName="cta_clicked"
+            eventProps={{ location: 'hero', target: 'get_started_free' }}
             className="inline-flex items-center gap-2 px-7 py-3.5 bg-accent text-white rounded-[10px] text-base font-semibold no-underline hover:bg-accent-hover transition-all hover:-translate-y-px"
           >
             Get Started Free &rarr;
-          </a>
+          </TrackedLink>
           <a
             href="#how-it-works"
             className="inline-flex items-center gap-2 px-7 py-3.5 bg-surface text-text border border-border rounded-[10px] text-base font-medium no-underline hover:border-accent hover:text-accent transition-all"
@@ -623,12 +682,14 @@ export default async function Home() {
                   )
                 )}
               </ul>
-              <a
+              <TrackedLink
                 href={LOGIN_URL}
+                eventName="cta_clicked"
+                eventProps={{ location: 'home_pricing', tier: 'free' }}
                 className="flex justify-center items-center px-7 py-3.5 bg-surface text-text border border-border rounded-[10px] text-base font-medium no-underline hover:border-accent hover:text-accent transition-all"
               >
                 Get started free
-              </a>
+              </TrackedLink>
             </div>
 
             {/* Pro */}
@@ -671,12 +732,14 @@ export default async function Home() {
                   </li>
                 ))}
               </ul>
-              <a
+              <TrackedLink
                 href={`${LOGIN_URL}?plan=pro`}
+                eventName="cta_clicked"
+                eventProps={{ location: 'home_pricing', tier: 'pro' }}
                 className="flex justify-center items-center px-7 py-3.5 bg-accent text-white rounded-[10px] text-base font-semibold no-underline hover:bg-accent-hover transition-all"
               >
                 Start 14-day trial
-              </a>
+              </TrackedLink>
             </div>
 
             {/* Autonomous */}
@@ -708,13 +771,24 @@ export default async function Home() {
                   </li>
                 ))}
               </ul>
-              <a
+              <TrackedLink
                 href={`${LOGIN_URL}?plan=autonomous`}
+                eventName="cta_clicked"
+                eventProps={{ location: 'home_pricing', tier: 'autonomous' }}
                 className="flex justify-center items-center px-7 py-3.5 bg-surface text-text border border-border rounded-[10px] text-base font-medium no-underline hover:border-accent hover:text-accent transition-all"
               >
                 Start 14-day trial
-              </a>
+              </TrackedLink>
             </div>
+          </div>
+
+          <div className="mt-8">
+            <Link
+              href="/pricing"
+              className="text-sm font-semibold text-accent no-underline hover:underline"
+            >
+              Compare full feature table &amp; FAQ &rarr;
+            </Link>
           </div>
         </div>
       </section>
@@ -734,16 +808,19 @@ export default async function Home() {
           Free for 1 project. Setup takes 5 minutes. First roadmap items appear
           within 24 hours.
         </p>
-        <Link
+        <TrackedLink
           href={user ? OWNER_DASHBOARD_URL : LOGIN_URL}
+          eventName="cta_clicked"
+          eventProps={{ location: 'final_cta', target: 'get_started_free' }}
           className="inline-flex items-center gap-2 px-7 py-3.5 bg-accent text-white rounded-[10px] text-base font-semibold no-underline hover:bg-accent-hover transition-all hover:-translate-y-px"
         >
           Get Started Free &rarr;
-        </Link>
+        </TrackedLink>
         <p className="text-[13px] text-text-secondary mt-4">
           No credit card required
         </p>
       </section>
+      </main>
 
       {/* ===== FOOTER ===== */}
       <footer className="border-t border-border py-10 px-6 text-center text-[13px] text-text-secondary">
@@ -760,12 +837,12 @@ export default async function Home() {
             >
               Product
             </a>
-            <a
-              href="#pricing"
+            <Link
+              href="/pricing"
               className="text-text-secondary no-underline hover:text-text transition-colors"
             >
               Pricing
-            </a>
+            </Link>
             <a
               href="/docs"
               className="text-text-secondary no-underline hover:text-text transition-colors"

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { trackEvent } from '@/lib/analytics'
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://shipsitself.com'
 const ONE_LINER = `Read ${APP_URL}/setup and follow the instructions to set up Ships Itself`
@@ -13,6 +14,7 @@ export function AgentOneLiner() {
       <button
         onClick={async () => {
           await navigator.clipboard.writeText(ONE_LINER)
+          trackEvent('agent_prompt_copied', { surface: 'hero' })
           setCopied(true)
           setTimeout(() => setCopied(false), 2000)
         }}
@@ -48,6 +50,7 @@ export function CopyPrompt() {
         <button
           onClick={async () => {
             await navigator.clipboard.writeText(PROMPT)
+            trackEvent('agent_prompt_copied', { surface: 'agent_setup' })
             setCopied(true)
             setTimeout(() => setCopied(false), 2000)
           }}

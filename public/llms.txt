@@ -1,0 +1,25 @@
+# Ships Itself
+
+> AI Product Manager for indie developers and solo SaaS founders. Ships Itself turns raw user signals (feedback widget, voice companion, PostHog analytics, Sentry errors, GitHub issues, and codebase scans) into a prioritized, evidence-backed roadmap, generates PRDs, and ships tested pull requests.
+
+## Canonical URL
+https://shipsitself.com
+
+## Core Pages
+- [Home](https://shipsitself.com/): Overview of the post-v1 improvement loop, live roadmap preview, agent setup prompt, and plans.
+- [Pricing](https://shipsitself.com/pricing): Plan comparison and FAQ for Free ($0/mo), Pro ($49/mo), and Autonomous ($199/mo).
+- [Documentation](https://shipsitself.com/docs): Four-step setup guide and widget snippet.
+- [Agent Setup](https://shipsitself.com/setup): Machine-readable instructions for coding agents (Claude Code, Cursor, Codex) to onboard via `POST /api/cli/init`.
+- [Blog](https://shipsitself.com/blog): Articles on turning user feedback into roadmaps, product signals for solo founders, and safe AI product automation.
+- [Privacy Policy](https://shipsitself.com/privacy)
+- [Terms of Service](https://shipsitself.com/terms)
+
+## Plans & Pricing
+- **Free ($0/mo)**: 1 project, up to 100 signals/month, feedback widget, AI roadmap, and full PRDs with evidence.
+- **Pro ($49/mo, 14-day trial)**: 3 projects, 10,000 signals/month, one-click auto-implement (creates PRs), Voice Companion (100/mo), PostHog + Sentry integrations.
+- **Autonomous ($199/mo, 14-day trial)**: Unlimited projects and signals, Voice Companion (500/mo), autonomous PR review and merge with configurable risk thresholds and daily caps.
+
+## Agent & API Integration
+- **CLI Onboarding**: `POST https://shipsitself.com/api/cli/init` with GitHub token or `si_` API key (`Authorization: Bearer ...`) and `{ "repo_url": "...", "site_url": "..." }`.
+- **Feedback Widget**: `<script src="https://shipsitself.com/widget.js" data-project="PROJECT_ID"></script>`
+- **Signal Ingestion API**: `POST https://shipsitself.com/api/signals` with `{ "project_id": "...", "type": "feedback|voice|analytics|error|builder", "content": "..." }`.

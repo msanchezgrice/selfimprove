@@ -19,14 +19,26 @@ function decrypt(ciphertext: string): string {
   return decipher.update(encrypted) + decipher.final('utf8')
 }
 
-/** Decrypt only if the value looks encrypted (handles plaintext during migration) */
+export function looksEncrypted(value: string): boolean {
+  const parts = value.split(':')
+  return (
+    parts.length === 3 &&
+    /^[0-9a-f]{32}$/i.test(parts[0]) &&
+    /^[0-9a-f]{32}$/i.test(parts[1]) &&
+    /^[0-9a-f]+$/i.test(parts[2])
+  )
+}
+
+/** Decrypt stored token, failing explicitly when ciphertext cannot be decrypted. */
 export function decryptIfNeeded(value: string): string {
-  if (!value.includes(':') || value.split(':').length !== 3) {
+  if (!looksEncrypted(value)) {
     return value // plaintext (pre-migration)
   }
-  try {
-    return decrypt(value)
-  } catch {
-    return value // not actually encrypted, return as-is
-  }
+  return decrypt(value)
+}
+
+export function sanitizeErrorMessage(message: string): string {
+  return message
+    .replace(/x-access-token:[^@\s]+@/gi, 'x-access-token:[REDACTED]@')
+    .replace(/(Bearer\s+)[A-Za-z0-9._:-]+/gi, '$1[REDACTED]')
 }

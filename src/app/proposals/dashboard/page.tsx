@@ -22,7 +22,11 @@ const tone = {
   slate: '#64748b',
 } as const
 
-export const metadata = { title: 'Dashboard evolution — Project Brain v1.1' }
+export const metadata = {
+  title: 'Dashboard evolution — Project Brain v1.1',
+  robots: { index: false, follow: false },
+  alternates: { canonical: '/proposals/dashboard' },
+}
 
 type Audience = 'founder' | 'agent' | 'ops' | 'debug'
 type Ship = 'ship' | 'hide' | 'runtime' | 'conditional'

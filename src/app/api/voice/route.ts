@@ -3,6 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { SIGNAL_WEIGHTS } from '@/lib/constants/signal-weights'
 import { transcribeAudio } from '@/lib/ai/transcribe-audio'
 import { checkRateLimit } from '@/lib/rate-limit'
+import { isAllowedOriginDomain } from '@/lib/validate-url'
 
 export async function POST(request: Request) {
   const formData = await request.formData()
@@ -54,17 +55,8 @@ export async function POST(request: Request) {
   // Validate origin against allowed domains
   const origin = request.headers.get('origin')
   const allowedDomains: string[] = project.allowed_domains || []
-  if (allowedDomains.length > 0 && origin) {
-    const originHost = new URL(origin).hostname
-    const allowed = allowedDomains.some((domain: string) => {
-      if (domain.startsWith('*.')) {
-        return originHost.endsWith(domain.slice(1)) || originHost === domain.slice(2)
-      }
-      return originHost === domain
-    })
-    if (!allowed) {
-      return NextResponse.json({ error: 'Domain not allowed' }, { status: 403 })
-    }
+  if (!isAllowedOriginDomain(origin, allowedDomains)) {
+    return NextResponse.json({ error: 'Domain not allowed' }, { status: 403 })
   }
 
   // If audio file provided, transcribe it via Gemini

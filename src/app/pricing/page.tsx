@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { Check, Minus } from "lucide-react";
 import MarketingNav from "@/app/_components/marketing-nav";
+import { TrackedLink } from "@/app/_components/tracked-link";
 import { TIERS } from "@/lib/constants/tiers";
+import { SITE_URL } from "@/lib/site-config";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -167,8 +169,25 @@ function CompCell({ value }: { value: CellValue }) {
 /* ------------------------------------------------------------------ */
 
 export default function PricingPage() {
+  const faqJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faqs.map((f) => ({
+      "@type": "Question",
+      name: f.q,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: f.a,
+      },
+    })),
+  };
+
   return (
     <div className="flex min-h-screen flex-col bg-[#faf8f5]">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+      />
       <MarketingNav />
 
       {/* Hero */}
@@ -222,8 +241,10 @@ export default function PricingPage() {
                 ))}
               </ul>
 
-              <Link
+              <TrackedLink
                 href={card.ctaHref}
+                eventName="cta_clicked"
+                eventProps={{ location: "pricing_page", tier: card.key }}
                 className={`mt-8 block rounded-lg py-2.5 text-center text-sm font-medium transition-colors ${
                   isHighlighted
                     ? "bg-[#0d9488] text-white hover:bg-[#0d9488]/90"
@@ -231,7 +252,7 @@ export default function PricingPage() {
                 }`}
               >
                 {card.cta}
-              </Link>
+              </TrackedLink>
             </div>
           );
         })}
@@ -311,19 +332,28 @@ export default function PricingPage() {
           <Link href="/" className="text-lg font-bold text-[#1a1a2e]">
             Ships <span className="text-[#0d9488]">Itself</span>
           </Link>
-          <div className="flex gap-8 text-sm text-[#8b8680]">
+          <div className="flex flex-wrap gap-6 text-sm text-[#8b8680]">
             <Link href="/pricing" className="hover:text-[#1a1a2e]">
               Pricing
             </Link>
             <Link href="/docs" className="hover:text-[#1a1a2e]">
               Docs
             </Link>
+            <Link href="/blog" className="hover:text-[#1a1a2e]">
+              Blog
+            </Link>
+            <Link href="/privacy" className="hover:text-[#1a1a2e]">
+              Privacy
+            </Link>
+            <Link href="/terms" className="hover:text-[#1a1a2e]">
+              Terms
+            </Link>
             <Link href="/login" className="hover:text-[#1a1a2e]">
               Sign in
             </Link>
           </div>
           <p className="text-xs text-[#8b8680]">
-            &copy; {new Date().getFullYear()} Ships Itself. All rights reserved.
+            &copy; {new Date().getFullYear()} Ships Itself. {new URL(SITE_URL).host}
           </p>
         </div>
       </footer>
