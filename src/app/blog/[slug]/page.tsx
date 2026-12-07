@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 
 import MarketingNav from '@/app/_components/marketing-nav'
 import { BLOG_POSTS, getBlogPost } from '@/lib/blog-posts'
+import { SITE_URL } from '@/lib/site-config'
 
 export function generateStaticParams() {
   return BLOG_POSTS.map((post) => ({ slug: post.slug }))
@@ -24,8 +25,23 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
   const post = getBlogPost((await params).slug)
   if (!post) notFound()
 
+  const articleJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: post.title,
+    description: post.description,
+    datePublished: post.publishedAt,
+    author: { '@type': 'Organization', name: 'Ships Itself', url: SITE_URL },
+    publisher: { '@type': 'Organization', name: 'Ships Itself', url: SITE_URL },
+    mainEntityOfPage: `${SITE_URL}/blog/${post.slug}`,
+  }
+
   return (
     <div className="min-h-screen bg-[#faf8f5]">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }}
+      />
       <MarketingNav />
       <main className="mx-auto max-w-3xl px-6 py-16">
         <Link href="/blog" className="text-sm font-semibold text-[#0d9488]">← All articles</Link>

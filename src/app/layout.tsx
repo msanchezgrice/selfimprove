@@ -23,7 +23,6 @@ export const metadata: Metadata = {
   robots: 'index, follow',
   verification: { google: 'wDt9ncF0rhWuDIZ_UZhl5lnZoXbJo8NaTrGcEYiAhCA' },
   metadataBase: new URL(SITE_URL),
-  alternates: { canonical: SITE_URL },
   openGraph: {
     title: 'Ships Itself — Turn raw signals into shipped growth',
     description: 'Turn raw user signals into a prioritized roadmap — and ship the fixes. Automatically.',

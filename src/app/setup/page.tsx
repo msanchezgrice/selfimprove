@@ -1,3 +1,11 @@
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = {
+  title: 'Agent Setup Instructions',
+  description: 'Connect your repository and site to Ships Itself from Claude Code, Cursor, or Codex.',
+  alternates: { canonical: '/setup' },
+}
+
 export default function SetupPage() {
   return (
     <pre style={{ fontFamily: 'monospace', whiteSpace: 'pre-wrap', padding: '20px', maxWidth: '800px' }}>

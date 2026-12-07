@@ -7,6 +7,7 @@ import { importGitHubIssues } from '@/lib/ai/import-github-issues'
 import { getGitHubToken } from '@/lib/github/get-token'
 import { queueScanJob } from '@/lib/ai/queue-build'
 import { seedProjectBrainPages } from '@/lib/brain/seed-pages'
+import { extractHostname } from '@/lib/validate-url'
 import type { ProjectSettingsRow } from '@/lib/types/database'
 
 export async function POST(request: Request) {
@@ -39,6 +40,14 @@ export async function POST(request: Request) {
   // Create project using admin client (bypasses RLS)
   const projectSlug = slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
 
+  const allowedDomain = extractHostname(site_url)
+  const normalizedSiteUrl =
+    typeof site_url === 'string' && site_url.trim()
+      ? /^[a-zA-Z][a-zA-Z\d+\-.]*:\/\//.test(site_url.trim())
+        ? site_url.trim()
+        : `https://${site_url.trim()}`
+      : null
+
   const { data: project, error } = await admin
     .from('projects')
     .insert({
@@ -46,10 +55,10 @@ export async function POST(request: Request) {
       name,
       slug: projectSlug,
       repo_url: repo_url || null,
-      site_url: site_url || null,
+      site_url: normalizedSiteUrl,
       framework: framework || null,
       description: description || null,
-      allowed_domains: site_url ? [new URL(site_url).hostname] : [],
+      allowed_domains: allowedDomain ? [allowedDomain] : [],
     })
     .select('id')
     .single()
@@ -88,8 +97,8 @@ export async function POST(request: Request) {
 
   // Trigger cold-start analysis (non-blocking)
   // After seeding signals, also generate the initial roadmap
-  if (site_url) {
-    seedProjectSignals(project.id, site_url)
+  if (normalizedSiteUrl) {
+    seedProjectSignals(project.id, normalizedSiteUrl)
       .then((count) => {
         if (count > 0) {
           return generateRoadmap(project.id)

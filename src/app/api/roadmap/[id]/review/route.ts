@@ -13,6 +13,16 @@ export async function POST(_req: NextRequest, ctx: { params: Promise<{ id: strin
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
+  const { data: ownedItem } = await supabase
+    .from('roadmap_items')
+    .select('id')
+    .eq('id', id)
+    .maybeSingle()
+
+  if (!ownedItem) {
+    return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  }
+
   const token = await getGitHubToken()
   if (!token) return NextResponse.json({ error: 'No GitHub token' }, { status: 400 })
 

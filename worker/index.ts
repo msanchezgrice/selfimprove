@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { processJob } from './process-job.js'
+import { sanitizeErrorMessage } from './crypto.js'
 
 const supabase = createClient(
   process.env.SUPABASE_URL!,
@@ -85,7 +86,8 @@ async function pollForJobs() {
     // (project-enrichment, etc.). Non-fatal.
     await notifyJobComplete(job.id)
   } catch (err) {
-    const errorMsg = err instanceof Error ? err.message : 'Unknown error'
+    const rawMsg = err instanceof Error ? err.message : 'Unknown error'
+    const errorMsg = sanitizeErrorMessage(rawMsg)
     console.error(`[worker] Job ${job.id} failed:`, errorMsg)
 
     await supabase

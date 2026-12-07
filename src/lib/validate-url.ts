@@ -2,6 +2,57 @@ import { URL } from 'url'
 import dns from 'dns/promises'
 
 /**
+ * Safely extracts the lowercase hostname from a URL string (or bare domain).
+ * Returns null if the input cannot be parsed as a valid HTTP(S) host.
+ */
+export function extractHostname(rawUrl: string | null | undefined): string | null {
+  const trimmed = rawUrl?.trim()
+  if (!trimmed || trimmed === 'null') return null
+  const candidate = /^[a-zA-Z][a-zA-Z\d+\-.]*:\/\//.test(trimmed)
+    ? trimmed
+    : `https://${trimmed}`
+  try {
+    const parsed = new URL(candidate)
+    if (!['http:', 'https:'].includes(parsed.protocol) || !parsed.hostname) {
+      return null
+    }
+    return parsed.hostname.toLowerCase()
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Validates a request Origin header against a project's domain allowlist.
+ * Supports exact host matches and `*.example.com` wildcard subdomains.
+ * Empty allowlist or missing origin is permitted for non-browser / legacy callers.
+ */
+export function isAllowedOriginDomain(
+  origin: string | null | undefined,
+  allowedDomains: string[] | null | undefined,
+): boolean {
+  const list = allowedDomains ?? []
+  if (list.length === 0 || !origin) return true
+
+  let originHost: string
+  try {
+    originHost = new URL(origin).hostname.toLowerCase()
+    if (!originHost) return false
+  } catch {
+    return false
+  }
+
+  return list.some((rawDomain) => {
+    const domain = rawDomain.trim().toLowerCase()
+    if (!domain) return false
+    if (domain.startsWith('*.')) {
+      return originHost.endsWith(domain.slice(1)) || originHost === domain.slice(2)
+    }
+    return originHost === domain
+  })
+}
+
+/**
  * Validates that a URL points to a public internet host.
  * Blocks RFC1918, link-local, loopback, and metadata endpoints.
  */

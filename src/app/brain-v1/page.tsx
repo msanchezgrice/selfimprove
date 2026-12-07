@@ -1,6 +1,13 @@
+import type { Metadata } from 'next'
 import { readFile } from 'fs/promises'
 import path from 'path'
 import Link from 'next/link'
+
+export const metadata: Metadata = {
+  title: 'Project Brain v1.1 Spec',
+  robots: { index: false, follow: false },
+  alternates: { canonical: '/brain-v1' },
+}
 
 import {
   BACKLOG_LAYERS,

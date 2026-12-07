@@ -28,6 +28,10 @@ export async function GET(request: Request) {
     .eq('org_id', auth.orgId)
     .single()
 
+  if (!project) {
+    return NextResponse.json({ error: 'Project not found' }, { status: 404 })
+  }
+
   const { count: signalCount } = await supabase
     .from('signals')
     .select('*', { count: 'exact', head: true })

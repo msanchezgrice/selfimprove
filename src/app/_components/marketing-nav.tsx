@@ -1,5 +1,13 @@
 import Link from "next/link";
 import { LOGIN_URL } from "@/lib/app-routes";
+import { MobileNavMenu } from "@/app/_components/mobile-nav-menu";
+
+const navItems = [
+  { href: "/#how-it-works", label: "How it works" },
+  { href: "/pricing", label: "Pricing" },
+  { href: "/docs", label: "Docs" },
+  { href: "/blog", label: "Blog" },
+];
 
 export default function MarketingNav() {
   return (
@@ -10,38 +18,35 @@ export default function MarketingNav() {
         </Link>
 
         <div className="hidden items-center gap-8 md:flex">
-          <Link
-            href="/#how-it-works"
-            className="text-sm font-medium text-[#8b8680] transition-colors hover:text-[#1a1a2e]"
-          >
-            How it works
-          </Link>
-          <Link
-            href="/pricing"
-            className="text-sm font-medium text-[#8b8680] transition-colors hover:text-[#1a1a2e]"
-          >
-            Pricing
-          </Link>
-          <Link
-            href="/docs"
-            className="text-sm font-medium text-[#8b8680] transition-colors hover:text-[#1a1a2e]"
-          >
-            Docs
-          </Link>
-          <Link
-            href="/blog"
-            className="text-sm font-medium text-[#8b8680] transition-colors hover:text-[#1a1a2e]"
-          >
-            Blog
-          </Link>
+          {navItems.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="text-sm font-medium text-[#8b8680] transition-colors hover:text-[#1a1a2e]"
+            >
+              {item.label}
+            </Link>
+          ))}
         </div>
 
-        <Link
-          href={LOGIN_URL}
-          className="rounded-lg bg-[#0d9488] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#0d9488]/90"
-        >
-          Get Started
-        </Link>
+        <div className="flex items-center gap-2.5">
+          <Link
+            href={LOGIN_URL}
+            className="hidden text-sm font-medium text-[#8b8680] transition-colors hover:text-[#1a1a2e] md:inline"
+          >
+            Log in
+          </Link>
+          <Link
+            href={LOGIN_URL}
+            className="rounded-lg bg-[#0d9488] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#0d9488]/90"
+          >
+            Get Started
+          </Link>
+          <MobileNavMenu
+            items={[...navItems, { href: LOGIN_URL, label: "Log in" }]}
+            breakpointClass="md:hidden"
+          />
+        </div>
       </div>
     </nav>
   );

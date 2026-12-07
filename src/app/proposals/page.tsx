@@ -44,7 +44,11 @@ type MockupRow =
   | { kind: 'list'; items: string[] }
   | { kind: 'text'; text: string }
 
-export const metadata = { title: 'Project Brain — Next-Up Proposals' }
+export const metadata = {
+  title: 'Project Brain — Next-Up Proposals',
+  robots: { index: false, follow: false },
+  alternates: { canonical: '/proposals' },
+}
 
 // ---------------------------------------------------------------------------
 // Palette helpers (keeps Tailwind JIT from stripping these)

@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 import { mkdtemp, rm, writeFile, readFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
-import { decryptIfNeeded } from './crypto'
+import { decryptIfNeeded, sanitizeErrorMessage } from './crypto'
 
 const supabase = createClient(
   process.env.SUPABASE_URL!,
@@ -31,8 +31,13 @@ interface BuildJob {
 }
 
 export async function processJob(job: BuildJob): Promise<Record<string, unknown>> {
-  // Decrypt token at rest (handles both encrypted and legacy plaintext tokens)
-  const githubToken = decryptIfNeeded(job.github_token)
+  let githubToken: string
+  try {
+    githubToken = decryptIfNeeded(job.github_token)
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : 'decrypt error'
+    throw new Error(`Failed to decrypt GitHub token (verify TOKEN_ENCRYPTION_KEY on worker): ${detail}`)
+  }
   const workDir = await mkdtemp(join(tmpdir(), 'selfimprove-'))
 
   try {
@@ -49,6 +54,9 @@ export async function processJob(job: BuildJob): Promise<Record<string, unknown>
     } else {
       return await runScan(job, workDir)
     }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err)
+    throw new Error(sanitizeErrorMessage(msg))
   } finally {
     await rm(workDir, { recursive: true, force: true }).catch(() => {})
   }

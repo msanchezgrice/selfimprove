@@ -188,14 +188,14 @@
     /* mobile */
     @media(max-width:480px){
       .si-trigger--pill,.si-trigger--button{
-        left:0;right:0;bottom:0;border-radius:0;
-        justify-content:center;width:100%;
+        bottom:16px;${isLeft ? 'left' : 'right'}:16px;
+        padding:10px 16px;font-size:13px;
       }
       .si-trigger--tab{display:none;}
       .si-panel,.si-panel--tab{
-        left:0;right:0;bottom:48px;top:auto;
-        width:100%;max-height:calc(100vh - 80px);border-radius:16px 16px 0 0;
-        transform:translateY(100%);
+        left:12px;right:12px;bottom:68px;top:auto;
+        width:auto;max-height:calc(100vh - 96px);border-radius:16px;
+        transform:translateY(16px);
         overflow-y:auto;
       }
       .si-panel.si-open,.si-panel--tab.si-open{transform:translateY(0);}
