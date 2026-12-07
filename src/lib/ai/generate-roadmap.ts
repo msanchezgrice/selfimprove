@@ -500,10 +500,11 @@ ${roiFocusInstruction}${focus ? `\nThe focus mode raises: ${focus.raises.join(',
 8. For each item, provide QUANTIFIED impact estimates (baseline + predicted + reasoning grounded in the signals).
 9. Generate only high-signal briefs. Prefer refreshing an existing cluster's thesis to minting new clusters.
 10. Rank items by ROI score (highest first).
-11. If synthesis surfaced a durable truth (new decision, repeated pain, shift in product stage), append it as a \`page_updates[]\` entry. Leave \`page_updates\` empty when nothing durable actually changed.`
+11. If synthesis surfaced a durable truth (new decision, repeated pain, shift in product stage), append it as a \`page_updates[]\` entry. Leave \`page_updates\` empty when nothing durable actually changed.
+12. Generate at most 5 highest-ROI items per pass and keep fields concise so structured output never truncates.`
 
     const result = await callClaude<{
-      items: GeneratedRoadmapItem[]
+      items?: GeneratedRoadmapItem[]
       page_updates?: PageUpdateInput[]
     }>({
       prompt,
@@ -514,12 +515,18 @@ ${roiFocusInstruction}${focus ? `\nThe focus mode raises: ${focus.raises.join(',
       schemaDescription:
         'Generate prioritized roadmap items from user signals and the brain context.',
       model,
-      maxTokens: 8192,
+      maxTokens: 16384,
     })
 
     // --------------------------------------------------------------
     // Apply the model output: upsert clusters, insert roadmap items.
     // --------------------------------------------------------------
+
+    if (!Array.isArray(result?.items) && !Array.isArray(result?.page_updates)) {
+      throw new Error('Model returned malformed roadmap output (missing items array)')
+    }
+
+    const proposedItems = Array.isArray(result?.items) ? result.items : []
 
     const signalIds = signals.map((s) => s.id)
     await supabase.from('signals').update({ processed: true }).in('id', signalIds)
@@ -528,7 +535,7 @@ ${roiFocusInstruction}${focus ? `\nThe focus mode raises: ${focus.raises.join(',
     // v1.1.5: drop new items whose titles cosine-match a recent existing
     // item above the threshold. Without this we observed ~6 variants of
     // "preview-to-purchase nudge" in 24h.
-    const dedupReport = await dedupNewItems(supabase, projectId, result.items)
+    const dedupReport = await dedupNewItems(supabase, projectId, proposedItems)
     const dedupedItems = dedupReport.kept
 
     let clustersTouched = 0
@@ -581,12 +588,12 @@ ${roiFocusInstruction}${focus ? `\nThe focus mode raises: ${focus.raises.join(',
           upside: item.upside,
           size: Math.max(1, Math.min(10, Math.round(item.size))),
           roi_score: item.roi_score,
-          evidence_trail: item.evidence_trail,
-          thinking_traces: item.thinking_traces,
-          acceptance_criteria: item.acceptance_criteria,
-          files_to_modify: item.files_to_modify,
-          risks: item.risks,
-          impact_estimates: item.impact_estimates,
+          evidence_trail: item.evidence_trail ?? [],
+          thinking_traces: item.thinking_traces ?? [],
+          acceptance_criteria: item.acceptance_criteria ?? [],
+          files_to_modify: item.files_to_modify ?? [],
+          risks: item.risks ?? [],
+          impact_estimates: item.impact_estimates ?? [],
           stage: 'brief',
           rank: index + 1,
           generation_id: generationId,
@@ -643,7 +650,7 @@ ${roiFocusInstruction}${focus ? `\nThe focus mode raises: ${focus.raises.join(',
     await completeBrainRun(supabase, run, {
       resultSummary: {
         items_generated: dedupedItems.length,
-        items_proposed_by_model: result.items.length,
+        items_proposed_by_model: proposedItems.length,
         items_dropped_by_dedup: dedupReport.dropped.length,
         clusters_touched: clustersTouched,
         filing: {
@@ -683,7 +690,7 @@ ${roiFocusInstruction}${focus ? `\nThe focus mode raises: ${focus.raises.join(',
       staleMarked,
       nextActions,
       dedupReport: {
-        candidates: result.items.length,
+        candidates: proposedItems.length,
         kept: dedupedItems.length,
         droppedAgainstHistory: dedupReport.dropped.filter((d) => d.matchedId !== 'in-batch').length,
         droppedInBatch: dedupReport.dropped.filter((d) => d.matchedId === 'in-batch').length,
