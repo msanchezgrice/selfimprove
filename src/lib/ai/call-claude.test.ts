@@ -88,6 +88,18 @@ describe('callClaude', () => {
     })
   })
 
+  it('throws when response stops due to max_tokens truncation', async () => {
+    mockCreate.mockResolvedValue({
+      stop_reason: 'max_tokens',
+      content: [{ type: 'tool_use', id: 'tu_1', name: 'test_tool', input: {} }],
+    })
+
+    const { callClaude } = await import('./call-claude')
+    await expect(
+      callClaude({ prompt: 'Say hello', schema, schemaName: 'test_tool', maxTokens: 100 })
+    ).rejects.toThrow('Claude response hit max_tokens (100) for test_tool')
+  })
+
   it('callClaudeBatch runs calls in parallel', async () => {
     mockCreate
       .mockResolvedValueOnce({

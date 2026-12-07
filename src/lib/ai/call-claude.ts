@@ -56,6 +56,10 @@ export async function callClaude<T>({
     tool_choice: { type: 'tool', name: schemaName },
   })
 
+  if (response.stop_reason === 'max_tokens') {
+    throw new Error(`Claude response hit max_tokens (${maxTokens}) for ${schemaName}`)
+  }
+
   const toolUseBlock = response.content.find(
     (block): block is Anthropic.Messages.ToolUseBlock =>
       block.type === 'tool_use'
