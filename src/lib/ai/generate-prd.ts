@@ -290,11 +290,11 @@ export async function generatePRD(roadmapItemId: string, feedback?: string): Pro
   })
 
   try {
-    const evidenceTrail = item.evidence_trail as Array<Record<string, unknown>>
-    const thinkingTraces = item.thinking_traces as string[]
-    const acceptanceCriteria = item.acceptance_criteria as string[]
-    const filesToModify = item.files_to_modify as string[]
-    const risks = item.risks as string[]
+    const evidenceTrail = (item.evidence_trail as Array<Record<string, unknown>> | null) ?? []
+    const thinkingTraces = (item.thinking_traces as string[] | null) ?? []
+    const acceptanceCriteria = (item.acceptance_criteria as string[] | null) ?? []
+    const filesToModify = (item.files_to_modify as string[] | null) ?? []
+    const risks = (item.risks as string[] | null) ?? []
 
     const clusterBlock = cluster
       ? `## Opportunity Cluster
@@ -352,7 +352,8 @@ Generate a complete PRD per the prd-author skill procedure:
 5. Tests and analytics (respect metric_definitions when naming metrics).
 6. Rollback and risk notes.
 7. Call out open questions explicitly instead of burying them in prose.
-8. Design A/B experiments to validate the change.${feedback ? `\n\n## Refinement Feedback\nThe user has provided the following feedback on the previous PRD. Incorporate these changes:\n${feedback}` : ''}`
+8. Design A/B experiments to validate the change.
+9. Keep each field concise and concrete so structured JSON never truncates.${feedback ? `\n\n## Refinement Feedback\nThe user has provided the following feedback on the previous PRD. Incorporate these changes:\n${feedback}` : ''}`
 
     const rawResponse = await callClaude<PRDContent & { page_updates?: PageUpdateInput[] }>({
       prompt,
@@ -363,7 +364,7 @@ Generate a complete PRD per the prd-author skill procedure:
       schemaDescription:
         'Generate a PRD grounded in the brain context and cluster brief, plus optional page writebacks.',
       model,
-      maxTokens: 8192,
+      maxTokens: 16384,
     })
 
     const { page_updates: pageUpdates, ...prd } = rawResponse
