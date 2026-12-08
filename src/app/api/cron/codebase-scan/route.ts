@@ -41,13 +41,14 @@ export async function GET(request: Request) {
 
     if (!member?.github_token) continue
 
-    // Check if there's already a recent scan job (within last 6 days)
+    // Check if there's already a recent non-failed scan job (within last 6 days)
     const sixDaysAgo = new Date(Date.now() - 6 * 24 * 60 * 60 * 1000).toISOString()
     const { count } = await supabase
       .from('build_jobs')
       .select('*', { count: 'exact', head: true })
       .eq('project_id', project.id)
       .eq('job_type', 'scan')
+      .in('status', ['pending', 'running', 'completed'])
       .gte('created_at', sixDaysAgo)
 
     if (count && count > 0) continue // Already scanned recently
@@ -55,7 +56,12 @@ export async function GET(request: Request) {
     try {
       await queueScanJob(project.id, project.repo_url, decryptIfNeeded(member.github_token))
       queued++
-    } catch {}
+    } catch (err) {
+      console.error('[cron/codebase-scan] Failed to queue scan', {
+        projectId: project.id,
+        error: err instanceof Error ? err.message : String(err),
+      })
+    }
   }
 
   return NextResponse.json({ queued, checked: projects.length })
