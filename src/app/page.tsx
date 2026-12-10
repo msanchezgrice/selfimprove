@@ -17,7 +17,7 @@ const HOME_JSON_LD = [
     '@type': 'Organization',
     name: 'Ships Itself',
     url: SITE_URL,
-    sameAs: ['https://github.com/msanchezgrice/selfimprove'],
+    email: 'support@shipsitself.com',
   },
   {
     '@context': 'https://schema.org',
@@ -868,10 +868,10 @@ export default async function Home() {
               Terms
             </a>
             <a
-              href="https://github.com/msanchezgrice/selfimprove"
+              href="mailto:support@shipsitself.com"
               className="text-text-secondary no-underline hover:text-text transition-colors"
             >
-              GitHub
+              Support
             </a>
           </div>
           <p>&copy; 2026 Ships Itself. All rights reserved.</p>
