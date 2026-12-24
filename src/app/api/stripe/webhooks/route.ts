@@ -2,113 +2,55 @@ import { NextResponse } from 'next/server'
 import { getStripe } from '@/lib/stripe/client'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { notifyTierChanged } from '@/lib/notifications'
-import type { TierName } from '@/lib/constants/tiers'
-import { resolveSubscriptionTier } from '@/lib/stripe/subscription-state'
+import { syncSubscription } from '@/lib/stripe/sync-subscription'
+import { createSubscriptionSyncDeps } from '@/lib/stripe/sync-subscription-deps'
+import { handleStripeWebhook } from '@/lib/stripe/webhook'
 
 export async function POST(request: Request) {
+  // Signature verification needs the exact bytes Stripe sent: read the raw
+  // body as text and never re-serialise it.
   const body = await request.text()
-  const sig = request.headers.get('stripe-signature')
+  const signature = request.headers.get('stripe-signature')
 
-  if (!sig) {
-    return NextResponse.json({ error: 'Missing signature' }, { status: 400 })
-  }
-
-  let event
+  let stripe: ReturnType<typeof getStripe>
   try {
-    event = getStripe().webhooks.constructEvent(
-      body,
-      sig,
-      process.env.STRIPE_WEBHOOK_SECRET!,
+    stripe = getStripe()
+  } catch (error) {
+    // e.g. STRIPE_SECRET_KEY unset. Must not be reported as a bad signature.
+    console.error('[stripe/webhooks] Stripe client is not configured', error)
+    return NextResponse.json(
+      { error: 'Stripe is not configured' },
+      { status: 500 },
     )
-  } catch {
-    return NextResponse.json({ error: 'Invalid signature' }, { status: 400 })
   }
 
-  const supabase = createAdminClient()
-
-  switch (event.type) {
-    case 'checkout.session.completed': {
-      const session = event.data.object
-      const orgId = session.metadata?.org_id
-      const tier = session.metadata?.tier as TierName
-      if (orgId && tier) {
-        // Get old tier before updating
-        const { data: orgBefore } = await supabase
-          .from('orgs')
-          .select('tier')
-          .eq('id', orgId)
-          .single()
-        const oldTier = (orgBefore?.tier as string) || 'free'
-
-        const { error: updateError } = await supabase
-          .from('orgs')
-          .update({
-            tier,
-            stripe_subscription_id: session.subscription as string,
-          })
-          .eq('id', orgId)
-        if (updateError) throw updateError
-
-        // Notify about tier change (fire-and-forget)
-        const { data: orgProject } = await supabase
+  const result = await handleStripeWebhook(
+    { body, signature },
+    {
+      webhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
+      constructEvent: (rawBody, sig, secret) =>
+        stripe.webhooks.constructEvent(rawBody, sig, secret),
+      // Service-role client: tier and the Stripe id columns are not writable
+      // by signed-in users.
+      syncSubscription: (subscriptionId, options) =>
+        syncSubscription(
+          subscriptionId,
+          createSubscriptionSyncDeps(stripe, createAdminClient()),
+          options,
+        ),
+      notifyTierChanged: async (orgId, oldTier, newTier) => {
+        const { data: orgProject } = await createAdminClient()
           .from('projects')
           .select('id')
           .eq('org_id', orgId)
           .limit(1)
-          .single()
+          .maybeSingle()
         if (orgProject) {
-          notifyTierChanged(orgProject.id, oldTier, tier).catch(() => {})
+          await notifyTierChanged(orgProject.id, oldTier, newTier)
         }
-      }
-      break
-    }
+      },
+    },
+  )
 
-    case 'customer.subscription.updated': {
-      const subscription = event.data.object
-      const metadataOrgId = subscription.metadata?.org_id
-      const { data: org } = metadataOrgId
-        ? await supabase.from('orgs').select('id').eq('id', metadataOrgId).maybeSingle()
-        : await supabase
-            .from('orgs')
-            .select('id')
-            .eq('stripe_subscription_id', subscription.id)
-            .maybeSingle()
-
-      if (org) {
-        const tier = resolveSubscriptionTier(
-          subscription.status,
-          subscription.metadata?.tier,
-        )
-        const { error: updateError } = await supabase
-          .from('orgs')
-          .update({
-            tier,
-            stripe_subscription_id: tier === 'free' ? null : subscription.id,
-          })
-          .eq('id', org.id)
-        if (updateError) throw updateError
-      }
-      break
-    }
-
-    case 'customer.subscription.deleted': {
-      const subscription = event.data.object
-      const { data: org } = await supabase
-        .from('orgs')
-        .select('id')
-        .eq('stripe_subscription_id', subscription.id)
-        .maybeSingle()
-
-      if (org) {
-        const { error: updateError } = await supabase
-          .from('orgs')
-          .update({ tier: 'free', stripe_subscription_id: null })
-          .eq('id', org.id)
-        if (updateError) throw updateError
-      }
-      break
-    }
-  }
-
-  return NextResponse.json({ received: true })
+  return NextResponse.json(result.body, { status: result.status })
 }
