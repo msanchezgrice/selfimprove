@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { verifyGitHubSignature } from '@/lib/auth/verify-secret'
+import { normalizeGitHubRepo } from '@/lib/projects/repo-url'
 
 export async function POST(request: Request) {
   // Verify GitHub webhook HMAC-SHA256 signature
@@ -28,16 +29,24 @@ export async function POST(request: Request) {
 
   const supabase = createAdminClient()
 
-  // Find roadmap item by PR number + repo URL
-  const repoUrl = pr.base?.repo?.html_url
-  if (!repoUrl) return NextResponse.json({ ignored: true })
+  // Find roadmap item by PR number + repo. PR numbers are only unique within
+  // a repo and every tenant shares this webhook secret, so the PR number alone
+  // must never select rows: only items whose project points at the repo that
+  // sent this event may be touched.
+  const repo = normalizeGitHubRepo(pr.base?.repo?.html_url)
+  if (!repo) return NextResponse.json({ ignored: true })
 
-  const { data: items } = await supabase
+  const { data: candidates } = await supabase
     .from('roadmap_items')
-    .select('id, status, build_status')
+    .select('id, status, build_status, projects(repo_url)')
     .eq('pr_number', pr.number)
 
-  if (!items || items.length === 0) {
+  const items = (candidates ?? []).filter((item) => {
+    const project = item.projects as unknown as { repo_url: string | null } | null
+    return normalizeGitHubRepo(project?.repo_url) === repo
+  })
+
+  if (items.length === 0) {
     return NextResponse.json({ matched: false })
   }
 

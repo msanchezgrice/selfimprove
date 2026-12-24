@@ -4,8 +4,25 @@ import { SIGNAL_WEIGHTS } from '@/lib/constants/signal-weights'
 import { transcribeAudio } from '@/lib/ai/transcribe-audio'
 import { checkRateLimit } from '@/lib/rate-limit'
 import { isAllowedOriginDomain } from '@/lib/validate-url'
+import { canUseVoice } from '@/lib/stripe/tier-enforcement'
+import { DAILY_VOICE_CAP_PER_PROJECT } from '@/lib/constants/tiers'
+import { tierFromOrgEmbed } from '@/lib/projects/org-tier'
+import {
+  MAX_VOICE_AUDIO_BYTES,
+  MAX_VOICE_REQUEST_BYTES,
+} from '@/lib/projects/voice-limits'
+
+const TOO_LARGE = {
+  error: `Recording is too large (max ${MAX_VOICE_AUDIO_BYTES / (1024 * 1024)} MB)`,
+}
 
 export async function POST(request: Request) {
+  // Refuse obviously oversized uploads before buffering the multipart body.
+  const declaredLength = Number(request.headers.get('content-length'))
+  if (Number.isFinite(declaredLength) && declaredLength > MAX_VOICE_REQUEST_BYTES) {
+    return NextResponse.json(TOO_LARGE, { status: 413 })
+  }
+
   const formData = await request.formData()
   const projectId = formData.get('project_id') as string
   const audioFile = formData.get('audio') as File | null
@@ -36,12 +53,17 @@ export async function POST(request: Request) {
     )
   }
 
+  // Content-Length can be absent or wrong, so check the parsed file as well.
+  if (audioFile && audioFile.size > MAX_VOICE_AUDIO_BYTES) {
+    return NextResponse.json(TOO_LARGE, { status: 413 })
+  }
+
   const supabase = createAdminClient()
 
-  // Verify project exists and get allowed domains
+  // Verify project exists and get allowed domains + org tier
   const { data: project } = await supabase
     .from('projects')
-    .select('id, status, allowed_domains')
+    .select('id, status, allowed_domains, orgs(tier)')
     .eq('id', projectId)
     .single()
 
@@ -59,6 +81,57 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Domain not allowed' }, { status: 403 })
   }
 
+  // Voice is a paid feature: the project id is public, so the org's plan (not
+  // the caller) decides whether this endpoint may spend transcription budget.
+  const tierCheck = canUseVoice(tierFromOrgEmbed(project.orgs))
+  if (!tierCheck.allowed) {
+    return NextResponse.json(
+      { error: tierCheck.reason, upgradeRequired: tierCheck.upgradeRequired },
+      { status: 403 },
+    )
+  }
+
+  // Honour the project's own voice switch (same flag the widget config serves)
+  const { data: settings } = await supabase
+    .from('project_settings')
+    .select('voice_enabled')
+    .eq('project_id', projectId)
+    .maybeSingle()
+
+  if (settings?.voice_enabled !== true) {
+    return NextResponse.json(
+      { error: 'Voice feedback is not enabled for this project' },
+      { status: 403 },
+    )
+  }
+
+  // Durable daily cap per project, counted from stored voice signals. The
+  // in-memory rate limit above resets per server instance; this does not.
+  const startOfDay = new Date()
+  startOfDay.setUTCHours(0, 0, 0, 0)
+  const { count: voiceToday, error: countError } = await supabase
+    .from('signals')
+    .select('id', { count: 'exact', head: true })
+    .eq('project_id', projectId)
+    .eq('type', 'voice')
+    .gte('created_at', startOfDay.toISOString())
+
+  if (countError || voiceToday === null) {
+    return NextResponse.json(
+      { error: 'Voice feedback is temporarily unavailable' },
+      { status: 503 },
+    )
+  }
+  if (voiceToday >= DAILY_VOICE_CAP_PER_PROJECT) {
+    return NextResponse.json(
+      {
+        error: 'Daily voice limit reached for this project',
+        limit: DAILY_VOICE_CAP_PER_PROJECT,
+      },
+      { status: 429 },
+    )
+  }
+
   // If audio file provided, transcribe it via Gemini
   if (audioFile && !transcript) {
     try {
@@ -71,9 +144,11 @@ export async function POST(request: Request) {
       }
       transcript = await transcribeAudio(buffer, audioFile.type || 'audio/webm')
     } catch (err) {
+      // Provider errors can carry keys, quota and project details: log them
+      // here, return only a generic message to the (anonymous) caller.
       console.error('[voice] Transcription failed:', err instanceof Error ? err.message : err)
       return NextResponse.json(
-        { error: `Transcription failed: ${err instanceof Error ? err.message : 'Unknown error'}` },
+        { error: 'Transcription failed' },
         { status: 422 },
       )
     }

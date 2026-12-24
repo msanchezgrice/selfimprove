@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getGitHubToken } from '@/lib/github/get-token'
 import { runImplementationBrief } from '@/lib/ai/implementation-brief'
+import { checkAutoImplementGate } from '@/lib/projects/auto-implement-gate'
 
 export async function POST(
   _req: Request,
@@ -21,12 +22,22 @@ export async function POST(
   // Verify user has access to this roadmap item
   const { data: item } = await supabase
     .from('roadmap_items')
-    .select('id, prd_content')
+    .select('id, project_id, prd_content')
     .eq('id', id)
     .single()
 
   if (!item) {
     return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  }
+
+  // Plan, duplicate-job and daily-cap enforcement. The org tier is the
+  // boundary here, not the browser-writable project_settings flags.
+  const gate = await checkAutoImplementGate({
+    projectId: item.project_id,
+    roadmapItemId: id,
+  })
+  if (!gate.allowed) {
+    return NextResponse.json(gate.body, { status: gate.status })
   }
 
   if (!item.prd_content) {

@@ -8,6 +8,8 @@ import { getGitHubToken } from '@/lib/github/get-token'
 import { queueScanJob } from '@/lib/ai/queue-build'
 import { seedProjectBrainPages } from '@/lib/brain/seed-pages'
 import { extractHostname } from '@/lib/validate-url'
+import { sanitizeProjectSettingsUpdate } from '@/lib/onboarding/settings-update'
+import { checkProjectLimit } from '@/lib/projects/project-limit'
 import type { ProjectSettingsRow } from '@/lib/types/database'
 
 export async function POST(request: Request) {
@@ -35,6 +37,12 @@ export async function POST(request: Request) {
 
   if (!membership) {
     return NextResponse.json({ error: 'Not a member of this org' }, { status: 403 })
+  }
+
+  // Enforce the plan's project limit before the service-role insert
+  const limit = await checkProjectLimit(org_id)
+  if (!limit.allowed) {
+    return NextResponse.json(limit.body, { status: limit.status })
   }
 
   // Create project using admin client (bypasses RLS)
@@ -67,12 +75,19 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
 
-  // Update project_settings if custom settings provided
-  if (settings && project) {
-    await admin
-      .from('project_settings')
-      .update(settings)
-      .eq('project_id', project.id)
+  // Update project_settings if custom settings provided (allowlisted fields
+  // only, clamped to the org's plan — never the raw request body)
+  if (settings && typeof settings === 'object' && project) {
+    const sanitized = sanitizeProjectSettingsUpdate(
+      settings as Record<string, unknown>,
+      limit.tier,
+    )
+    if (Object.keys(sanitized).length > 0) {
+      await admin
+        .from('project_settings')
+        .update(sanitized)
+        .eq('project_id', project.id)
+    }
   }
 
   // Seed baseline brain pages so the resolver has something to load on the

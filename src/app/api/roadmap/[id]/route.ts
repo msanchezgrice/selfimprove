@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { createGitHubIssue } from '@/lib/ai/github-issue'
 import { getGitHubToken } from '@/lib/github/get-token'
 import { runImplementationBrief } from '@/lib/ai/implementation-brief'
+import { checkAutoImplementGate } from '@/lib/projects/auto-implement-gate'
 
 export async function PATCH(
   req: Request,
@@ -65,6 +66,9 @@ export async function PATCH(
 
   // Auto-create GitHub Issue when approved
   let githubIssue: { url: string; number: number } | null = null
+  // null = auto-implement was not attempted (not an approval, switched off, or
+  // no GitHub token). Otherwise says whether a build was started and, if not, why.
+  let autoImplement: ({ started: true } | ({ started: false } & Record<string, unknown>)) | null = null
   if (updates.status === 'approved') {
     const providerToken = await getGitHubToken()
     if (providerToken) {
@@ -90,7 +94,19 @@ export async function PATCH(
         .eq('project_id', item.project_id)
         .single()
 
-      if (settings?.automation_implement_enabled) {
+      // The settings flag is only the user's preference (project_settings is
+      // writable from the browser). Whether the org may auto-implement at all
+      // is decided by its plan, plus the duplicate-job guard and daily cap.
+      // A blocked auto-implement never fails the approval itself.
+      const gate = settings?.automation_implement_enabled
+        ? await checkAutoImplementGate({ projectId: item.project_id, roadmapItemId: id })
+        : null
+      if (gate && !gate.allowed) {
+        autoImplement = { started: false, ...gate.body }
+      }
+
+      if (gate?.allowed) {
+        autoImplement = { started: true }
         // v1.1: implementation-brief skill owns the PRD -> build_jobs
         // transition. It resolves repo_map + safety_rules, generates a
         // structured execution packet, clamps it to the project's safety
@@ -120,5 +136,5 @@ export async function PATCH(
     }
   }
 
-  return NextResponse.json({ id, ...updates, githubIssue })
+  return NextResponse.json({ id, ...updates, githubIssue, autoImplement })
 }

@@ -7,6 +7,8 @@ import { importGitHubIssues } from '@/lib/ai/import-github-issues'
 import crypto from 'crypto'
 import { encrypt } from '@/lib/crypto'
 import { APP_ORIGIN, getAuthCallbackUrl } from '@/lib/app-routes'
+import { findAccountForGitHubUser, trustedGitHubEmail } from '@/lib/auth/github-account-match'
+import { checkProjectLimit } from '@/lib/projects/project-limit'
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://shipsitself.com'
 
@@ -19,40 +21,34 @@ async function authenticateGitHub(token: string): Promise<{ userId: string; orgI
 
   const ghUser = await ghRes.json()
   const username = ghUser.login
+  // The numeric id is the only GitHub identifier that is never reassigned;
+  // without it (and a login) there is nothing safe to bind an account to.
+  if (typeof ghUser.id !== 'number' || typeof username !== 'string' || !username) return null
   const displayName = ghUser.name || username
 
-  // Get the user's verified emails (handles private email settings)
-  let email = ghUser.email
-  if (!email) {
+  // Only an address GitHub vouches for: the public profile email, else the
+  // verified primary one (handles private email settings). Never an
+  // unverified entry.
+  let emails: unknown = null
+  if (!ghUser.email) {
     const emailsRes = await fetch('https://api.github.com/user/emails', {
       headers: { Authorization: `Bearer ${token}`, 'User-Agent': 'Ships-Itself-App' },
     })
-    if (emailsRes.ok) {
-      const emails = await emailsRes.json()
-      const primary = emails.find((e: { primary: boolean; verified: boolean; email: string }) => e.primary && e.verified)
-      email = primary?.email || emails[0]?.email
-    }
+    if (emailsRes.ok) emails = await emailsRes.json()
   }
-  if (!email) email = `${username}@users.noreply.github.com`
+  const email =
+    trustedGitHubEmail(ghUser.email, emails) ?? `${username}@users.noreply.github.com`
 
   const supabase = createAdminClient()
 
-  // Try to find existing user by email, paginating through all users
-  let existingUser: { id: string; email?: string; user_metadata?: Record<string, unknown> } | undefined
-  let page = 1
-  while (true) {
-    const { data: { users }, error } = await supabase.auth.admin.listUsers({ page, perPage: 50 })
-    if (error || !users || users.length === 0) break
-    // Match by email OR by github username in metadata (handles OAuth email mismatch)
-    existingUser = users.find(u =>
-      u.email === email ||
-      u.user_metadata?.user_name === username ||
-      u.user_metadata?.github_login === username
-    )
-    if (existingUser) break
-    if (users.length < 50) break // last page
-    page++
-  }
+  // Find the existing account for this GitHub user: by the GitHub numeric id
+  // on the account's linked identity (handles OAuth email mismatch), else by
+  // the trusted email. user_metadata is user-editable and is never a match.
+  const existingUser = await findAccountForGitHubUser(supabase.auth.admin, {
+    id: ghUser.id,
+    login: username,
+    email,
+  })
 
   let userId: string
   let orgId: string
@@ -210,6 +206,17 @@ export async function POST(request: Request) {
       dashboard_url: `${APP_ORIGIN}/dashboard/${existing.slug}/roadmap`,
       widget_snippet: `<script src="${APP_URL}/widget.js" data-project="${existing.id}"></script>`,
     })
+  }
+
+  // Enforce the plan's project limit before the service-role insert
+  const limit = await checkProjectLimit(auth.orgId)
+  if (!limit.allowed) {
+    return NextResponse.json(
+      limit.status === 403
+        ? { ...limit.body, upgrade_url: `${APP_URL}/pricing` }
+        : limit.body,
+      { status: limit.status },
+    )
   }
 
   // Create project
