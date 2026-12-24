@@ -23,7 +23,7 @@ export default async function ArchivePage() {
           <h1 className="text-xl font-semibold" style={{ color: '#1a1a2e' }}>
             Archive
           </h1>
-          <p className="text-sm" style={{ color: '#8b8680' }}>
+          <p className="text-sm" style={{ color: '#6b6560' }}>
             {items?.length ?? 0} items
           </p>
         </div>
@@ -85,7 +85,7 @@ export default async function ArchivePage() {
           >
             Nothing archived yet
           </h2>
-          <p style={{ fontSize: '0.85rem', color: '#8b8680' }}>
+          <p style={{ fontSize: '0.85rem', color: '#6b6560' }}>
             Archived features are kept here for reference
           </p>
         </div>

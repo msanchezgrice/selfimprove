@@ -22,7 +22,7 @@ export default function MarketingNav() {
             <Link
               key={item.href}
               href={item.href}
-              className="text-sm font-medium text-[#8b8680] transition-colors hover:text-[#1a1a2e]"
+              className="text-sm font-medium text-[#6b6560] transition-colors hover:text-[#1a1a2e]"
             >
               {item.label}
             </Link>
@@ -32,7 +32,7 @@ export default function MarketingNav() {
         <div className="flex items-center gap-2.5">
           <Link
             href={LOGIN_URL}
-            className="hidden text-sm font-medium text-[#8b8680] transition-colors hover:text-[#1a1a2e] md:inline"
+            className="hidden text-sm font-medium text-[#6b6560] transition-colors hover:text-[#1a1a2e] md:inline"
           >
             Log in
           </Link>
@@ -44,6 +44,7 @@ export default function MarketingNav() {
           </Link>
           <MobileNavMenu
             items={[...navItems, { href: LOGIN_URL, label: "Log in" }]}
+            cta={{ href: LOGIN_URL, label: "Get Started Free" }}
             breakpointClass="md:hidden"
           />
         </div>

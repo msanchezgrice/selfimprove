@@ -74,7 +74,7 @@ function SourceCard({
         <p className="text-sm font-medium" style={{ color: '#1a1a2e' }}>
           {name}
         </p>
-        <p className="text-xs mt-0.5" style={{ color: '#8b8680' }}>
+        <p className="text-xs mt-0.5" style={{ color: '#6b6560' }}>
           {description}
         </p>
         {note && (
@@ -110,7 +110,7 @@ export function StepSelectSources({
       >
         Select signal sources
       </h2>
-      <p className="text-sm mb-5" style={{ color: '#8b8680' }}>
+      <p className="text-sm mb-5" style={{ color: '#6b6560' }}>
         Choose where your AI PM collects user feedback and product data.
       </p>
 
@@ -148,7 +148,7 @@ export function StepSelectSources({
                 className="w-full px-3 py-2 rounded-lg border text-sm"
                 style={{ borderColor: '#e8e4de' }}
               />
-              <p className="text-xs mt-1" style={{ color: '#8b8680' }}>
+              <p className="text-xs mt-1" style={{ color: '#6b6560' }}>
                 Requires a <strong>Personal API key</strong> (phx_). Create at PostHog &rarr; Settings &rarr; Personal API Keys
               </p>
             </div>
@@ -173,7 +173,7 @@ export function StepSelectSources({
                 className="w-full px-3 py-2 rounded-lg border text-sm"
                 style={{ borderColor: '#e8e4de' }}
               />
-              <p className="text-xs mt-1" style={{ color: '#8b8680' }}>
+              <p className="text-xs mt-1" style={{ color: '#6b6560' }}>
                 Find this in Sentry &rarr; Settings &rarr; Client Keys (DSN)
               </p>
             </div>

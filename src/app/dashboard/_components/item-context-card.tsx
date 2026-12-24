@@ -38,7 +38,7 @@ export function ItemContextCard({
     >
       <h2
         className="mb-3 text-xs uppercase tracking-wide"
-        style={{ color: '#8b8680' }}
+        style={{ color: '#6b6560' }}
       >
         Context
       </h2>
@@ -56,7 +56,7 @@ export function ItemContextCard({
             >
               {cluster.slug}
             </Link>
-            <div className="mt-1 text-xs" style={{ color: '#8b8680' }}>
+            <div className="mt-1 text-xs" style={{ color: '#6b6560' }}>
               {cluster.primary_need} / {cluster.theme ?? 'general'} · focus{' '}
               {Math.round(cluster.focus_weighted_score)} · evidence{' '}
               {Math.round(cluster.evidence_strength)}
@@ -67,7 +67,7 @@ export function ItemContextCard({
             label="Opportunity cluster"
             help="No cluster assigned. Will be filed when the next bootstrap or rollup runs."
           >
-            <span className="text-xs" style={{ color: '#8b8680' }}>
+            <span className="text-xs" style={{ color: '#6b6560' }}>
               unfiled
             </span>
           </ContextBlock>
@@ -79,7 +79,7 @@ export function ItemContextCard({
             help="The signal that caused this brief to be synthesized. Funnel anomalies, user feedback, error spikes, etc."
           >
             <div style={{ color: '#1a1a2e' }}>{originatingSignal.title}</div>
-            <div className="mt-1 text-xs" style={{ color: '#8b8680' }}>
+            <div className="mt-1 text-xs" style={{ color: '#6b6560' }}>
               {originatingSignal.type} ·{' '}
               {new Date(originatingSignal.created_at).toLocaleDateString()}
               {originatingSignal.metadata &&
@@ -102,7 +102,7 @@ export function ItemContextCard({
             label="Originating signal"
             help="No specific signal — this brief came from a synthesis pass over batched evidence."
           >
-            <span className="text-xs" style={{ color: '#8b8680' }}>
+            <span className="text-xs" style={{ color: '#6b6560' }}>
               from batched synthesis
             </span>
           </ContextBlock>
@@ -113,7 +113,7 @@ export function ItemContextCard({
           help="Briefs the dedup pass merged INTO this one. Their content was redundant; only the canonical (this) row survives."
         >
           {mergedFrom.length === 0 ? (
-            <span className="text-xs" style={{ color: '#8b8680' }}>
+            <span className="text-xs" style={{ color: '#6b6560' }}>
               none
             </span>
           ) : (
@@ -122,7 +122,7 @@ export function ItemContextCard({
                 <strong>{mergedFrom.length}</strong>{' '}
                 duplicate{mergedFrom.length === 1 ? '' : 's'} auto-merged
               </div>
-              <ul className="mt-1 space-y-0.5 text-xs" style={{ color: '#8b8680' }}>
+              <ul className="mt-1 space-y-0.5 text-xs" style={{ color: '#6b6560' }}>
                 {mergedFrom.slice(0, 3).map((m) => (
                   <li key={m.id} className="truncate">
                     {'\u00b7 '}

@@ -27,7 +27,7 @@ export default async function SettingsPage({
         <h1 className="text-xl font-semibold" style={{ color: '#1a1a2e' }}>
           Settings
         </h1>
-        <p className="mt-2" style={{ color: '#8b8680' }}>
+        <p className="mt-2" style={{ color: '#6b6560' }}>
           Create a project first to configure settings.
         </p>
       </div>

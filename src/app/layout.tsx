@@ -69,6 +69,9 @@ export default function RootLayout({
         <script
           src={`${SITE_URL}/widget.js`}
           data-project="bb7ec56a-5ef9-4bc1-af84-b206af76e039"
+          data-color="#0d9488"
+          data-avoid="content"
+          data-hide-below="640"
           async
         />
       </body>

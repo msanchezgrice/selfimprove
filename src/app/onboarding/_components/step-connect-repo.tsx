@@ -39,7 +39,7 @@ function CliOption() {
         type="button"
         onClick={() => setExpanded(!expanded)}
         className="w-full flex items-center justify-between px-4 py-3 text-sm"
-        style={{ color: '#8b8680' }}
+        style={{ color: '#6b6560' }}
       >
         <span>Or set up via CLI — paste into Claude Code, Cursor, or Codex</span>
         <span style={{ fontSize: '12px' }}>{expanded ? '▲' : '▼'}</span>
@@ -202,7 +202,7 @@ export function StepConnectRepo({
           <h2 className="text-lg font-semibold" style={{ color: '#1a1a2e' }}>
             Connect your repository
           </h2>
-          <p className="text-sm" style={{ color: '#8b8680' }}>
+          <p className="text-sm" style={{ color: '#6b6560' }}>
             Link a GitHub repo to get started
           </p>
         </div>
@@ -280,7 +280,7 @@ export function StepConnectRepo({
               className="flex items-center gap-2 px-3 py-2 border-b"
               style={{ borderColor: '#e8e4de', backgroundColor: '#faf8f5' }}
             >
-              <Search size={14} style={{ color: '#8b8680' }} />
+              <Search size={14} style={{ color: '#6b6560' }} />
               <input
                 type="text"
                 value={searchQuery}
@@ -289,13 +289,13 @@ export function StepConnectRepo({
                 className="flex-1 text-sm bg-transparent outline-none"
                 style={{ color: '#1a1a2e' }}
               />
-              <span className="text-xs" style={{ color: '#8b8680' }}>
+              <span className="text-xs" style={{ color: '#6b6560' }}>
                 {filteredRepos.length} repos
               </span>
             </div>
             <div className="max-h-56 overflow-y-auto">
               {filteredRepos.length === 0 ? (
-                <div className="px-4 py-6 text-center text-sm" style={{ color: '#8b8680' }}>
+                <div className="px-4 py-6 text-center text-sm" style={{ color: '#6b6560' }}>
                   No repos found
                 </div>
               ) : (
@@ -312,19 +312,19 @@ export function StepConnectRepo({
                         {repo.full_name}
                       </span>
                       {repo.private && (
-                        <Lock size={12} style={{ color: '#8b8680' }} />
+                        <Lock size={12} style={{ color: '#6b6560' }} />
                       )}
                       {repo.language && (
                         <span
                           className="text-xs px-1.5 py-0.5 rounded-md shrink-0"
-                          style={{ backgroundColor: '#f5f3ef', color: '#8b8680' }}
+                          style={{ backgroundColor: '#f5f3ef', color: '#6b6560' }}
                         >
                           {repo.language}
                         </span>
                       )}
                     </div>
                     {repo.description && (
-                      <p className="text-xs mt-0.5 truncate" style={{ color: '#8b8680' }}>
+                      <p className="text-xs mt-0.5 truncate" style={{ color: '#6b6560' }}>
                         {repo.description}
                       </p>
                     )}
@@ -337,7 +337,7 @@ export function StepConnectRepo({
             type="button"
             onClick={() => { setReposFetched(false); setRepos([]) }}
             className="mt-2 text-xs font-medium"
-            style={{ color: '#8b8680' }}
+            style={{ color: '#6b6560' }}
           >
             or enter URL manually
           </button>
@@ -432,7 +432,7 @@ export function StepConnectRepo({
           readOnly={!!selectedRepo}
         />
         {!selectedRepo && !reposFetched && (
-          <p className="mt-1 text-xs" style={{ color: '#8b8680' }}>
+          <p className="mt-1 text-xs" style={{ color: '#6b6560' }}>
             Or use the GitHub button above to pick from your repos
           </p>
         )}
@@ -476,7 +476,7 @@ export function StepConnectRepo({
           className="w-full px-3 py-2.5 text-sm rounded-xl border outline-none transition-colors focus:ring-2 focus:ring-offset-1 appearance-none bg-white"
           style={{
             borderColor: '#e8e4de',
-            color: framework ? '#1a1a2e' : '#8b8680',
+            color: framework ? '#1a1a2e' : '#6b6560',
           }}
         >
           <option value="">Auto-detect</option>

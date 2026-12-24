@@ -54,7 +54,7 @@ const C = {
   border: '#e8e4de',
   accent: '#6366f1',
   text: '#1a1a2e',
-  secondary: '#8b8680',
+  secondary: '#6b6560',
   radius: '12px',
 } as const
 

@@ -195,7 +195,7 @@ export function OnboardingWizard({ orgId, orgTier }: OnboardingWizardProps) {
                         ? '#059669'
                         : '#e8e4de',
                     color:
-                      isActive || isCompleted ? '#ffffff' : '#8b8680',
+                      isActive || isCompleted ? '#ffffff' : '#6b6560',
                   }}
                 >
                   {isCompleted ? '\u2713' : stepNum}
@@ -203,7 +203,7 @@ export function OnboardingWizard({ orgId, orgTier }: OnboardingWizardProps) {
                 <span
                   className="text-xs mt-1 hidden sm:block"
                   style={{
-                    color: isActive ? '#6366f1' : '#8b8680',
+                    color: isActive ? '#6366f1' : '#6b6560',
                     fontWeight: isActive ? 600 : 400,
                   }}
                 >
@@ -302,7 +302,7 @@ export function OnboardingWizard({ orgId, orgTier }: OnboardingWizardProps) {
                 type="button"
                 onClick={() => setStep((s) => s - 1)}
                 className="text-sm font-medium px-4 py-2 rounded-xl transition-colors"
-                style={{ color: '#8b8680' }}
+                style={{ color: '#6b6560' }}
               >
                 Back
               </button>

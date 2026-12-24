@@ -45,7 +45,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
       <MarketingNav />
       <main className="mx-auto max-w-3xl px-6 py-16">
         <Link href="/blog" className="text-sm font-semibold text-[#0d9488]">← All articles</Link>
-        <p className="mt-10 text-sm text-[#8b8680]">{post.publishedAt} · {post.readingTime}</p>
+        <p className="mt-10 text-sm text-[#6b6560]">{post.publishedAt} · {post.readingTime}</p>
         <h1 className="mt-3 text-4xl font-bold leading-tight text-[#1a1a2e]">{post.title}</h1>
         <p className="mt-5 text-xl leading-8 text-[#6b6560]">{post.description}</p>
         <div className="mt-12 space-y-10">

@@ -117,7 +117,15 @@ export default async function Home() {
                 </TrackedLink>
               </>
             )}
-            <MobileNavMenu items={mobileNavItems} breakpointClass="sm:hidden" />
+            <MobileNavMenu
+              items={mobileNavItems}
+              cta={
+                user
+                  ? { href: OWNER_DASHBOARD_URL, label: 'Open dashboard' }
+                  : { href: LOGIN_URL, label: 'Get Started Free' }
+              }
+              breakpointClass="sm:hidden"
+            />
           </div>
         </div>
       </nav>
@@ -146,7 +154,7 @@ export default async function Home() {
           You built your v1.
           <br />
           Now make it{" "}
-          <span className="text-accent">actually work.</span>
+          <span className="text-accent whitespace-nowrap">actually work.</span>
         </h1>
 
         <p className="text-[19px] text-text-secondary max-w-[580px] mx-auto mb-10 leading-relaxed">
@@ -872,6 +880,13 @@ export default async function Home() {
               className="text-text-secondary no-underline hover:text-text transition-colors"
             >
               Support
+            </a>
+            <a
+              href="mailto:support@shipsitself.com?subject=Feedback"
+              data-shipsitself-feedback
+              className="text-text-secondary no-underline hover:text-text transition-colors"
+            >
+              Feedback
             </a>
           </div>
           <p>&copy; 2026 Ships Itself. All rights reserved.</p>

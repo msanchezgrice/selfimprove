@@ -27,7 +27,7 @@ const scopeConfig: Record<RoadmapScope, { bg: string; text: string; label: strin
 }
 
 const statusConfig: Record<RoadmapStatus, { bg: string; text: string; label: string }> = {
-  proposed: { bg: '#f5f0eb', text: '#8b8680', label: 'Proposed' },
+  proposed: { bg: '#f5f0eb', text: '#6b6560', label: 'Proposed' },
   approved: { bg: '#eef2ff', text: '#6366f1', label: 'Approved' },
   building: { bg: '#fffbeb', text: '#d97706', label: 'Building' },
   shipped: { bg: '#ecfdf5', text: '#059669', label: 'Shipped' },
@@ -83,7 +83,7 @@ function ConfidenceBar({ value }: { value: number }) {
           }}
         />
       </div>
-      <span className="text-xs tabular-nums" style={{ color: '#8b8680' }}>
+      <span className="text-xs tabular-nums" style={{ color: '#6b6560' }}>
         {pct}%
       </span>
     </div>
@@ -118,7 +118,7 @@ function DesktopTable({ items, onReorder, sortField, sortDir, onSort, slug }: Ro
         <thead>
           <tr
             className="sticky top-0 z-10 text-left text-xs font-medium"
-            style={{ backgroundColor: '#faf8f5', color: '#8b8680' }}
+            style={{ backgroundColor: '#faf8f5', color: '#6b6560' }}
           >
             <th className="px-3 py-3 w-8" />
             <th className={`${thClass} min-w-[180px]`} onClick={() => onSort('title')}>Item<SortIndicator field="title" sortField={sortField} sortDir={sortDir} /></th>
@@ -177,23 +177,23 @@ function DesktopTable({ items, onReorder, sortField, sortDir, onSort, slug }: Ro
                     height="14"
                     viewBox="0 0 24 24"
                     fill="none"
-                    stroke="#8b8680"
+                    stroke="#6b6560"
                     strokeWidth="2"
                     strokeLinecap="round"
                   >
-                    <circle cx="9" cy="5" r="1" fill="#8b8680" />
-                    <circle cx="15" cy="5" r="1" fill="#8b8680" />
-                    <circle cx="9" cy="12" r="1" fill="#8b8680" />
-                    <circle cx="15" cy="12" r="1" fill="#8b8680" />
-                    <circle cx="9" cy="19" r="1" fill="#8b8680" />
-                    <circle cx="15" cy="19" r="1" fill="#8b8680" />
+                    <circle cx="9" cy="5" r="1" fill="#6b6560" />
+                    <circle cx="15" cy="5" r="1" fill="#6b6560" />
+                    <circle cx="9" cy="12" r="1" fill="#6b6560" />
+                    <circle cx="15" cy="12" r="1" fill="#6b6560" />
+                    <circle cx="9" cy="19" r="1" fill="#6b6560" />
+                    <circle cx="15" cy="19" r="1" fill="#6b6560" />
                   </svg>
                 </td>
                 <td className="px-3 py-3">
                   <div className="font-medium leading-snug" style={{ color: '#1a1a2e' }}>
                     {item.title}
                   </div>
-                  <div className="mt-0.5 text-xs leading-relaxed" style={{ color: '#8b8680' }}>
+                  <div className="mt-0.5 text-xs leading-relaxed" style={{ color: '#6b6560' }}>
                     {truncate(item.description, 80)}
                   </div>
                 </td>
@@ -201,9 +201,9 @@ function DesktopTable({ items, onReorder, sortField, sortDir, onSort, slug }: Ro
                   <Badge bg={cat.bg} text={cat.text} label={cat.label} />
                 </td>
                 <td className="px-3 py-3">
-                  <Badge bg={statusConfig[item.status]?.bg || '#f5f0eb'} text={statusConfig[item.status]?.text || '#8b8680'} label={statusConfig[item.status]?.label || item.status} />
+                  <Badge bg={statusConfig[item.status]?.bg || '#f5f0eb'} text={statusConfig[item.status]?.text || '#6b6560'} label={statusConfig[item.status]?.label || item.status} />
                 </td>
-                <td className="hidden lg:table-cell px-3 py-3 text-xs" style={{ color: '#8b8680' }}>
+                <td className="hidden lg:table-cell px-3 py-3 text-xs" style={{ color: '#6b6560' }}>
                   {truncate(item.origin, 24)}
                 </td>
                 <td className="px-3 py-3">
@@ -225,7 +225,7 @@ function DesktopTable({ items, onReorder, sortField, sortDir, onSort, slug }: Ro
                       ))}
                     </div>
                   ) : (
-                    <span className="text-xs truncate" style={{ color: '#8b8680', maxWidth: '100px', display: 'block' }}>
+                    <span className="text-xs truncate" style={{ color: '#6b6560', maxWidth: '100px', display: 'block' }}>
                       {item.upside?.slice(0, 40) || '\u2014'}
                     </span>
                   )}
@@ -253,7 +253,7 @@ function DesktopTable({ items, onReorder, sortField, sortDir, onSort, slug }: Ro
                     const dateStr = created.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
                     return (
                       <div className="flex items-center gap-1.5 whitespace-nowrap">
-                        <span className="text-xs whitespace-nowrap" style={{ color: '#8b8680' }}>{dateStr}</span>
+                        <span className="text-xs whitespace-nowrap" style={{ color: '#6b6560' }}>{dateStr}</span>
                         {isNew && (
                           <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full" style={{ backgroundColor: '#eef2ff', color: '#6366f1' }}>
                             NEW
@@ -322,7 +322,7 @@ function MobileCards({ items, slug }: RoadmapTableProps & { slug: string }) {
               <ConfidenceBar value={item.confidence} />
             </div>
 
-            <div className="mt-2 text-xs" style={{ color: '#8b8680' }}>
+            <div className="mt-2 text-xs" style={{ color: '#6b6560' }}>
               {truncate(item.description, 100)}
             </div>
           </Link>

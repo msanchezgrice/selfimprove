@@ -87,7 +87,7 @@ export default async function ClusterDetailPage({
             <h1 className="text-2xl font-semibold" style={{ color: '#1a1a2e' }}>
               {cluster.title}
             </h1>
-            <p className="mt-1 text-sm" style={{ color: '#8b8680' }}>
+            <p className="mt-1 text-sm" style={{ color: '#6b6560' }}>
               <span className="font-medium" style={{ color: '#1a1a2e' }}>
                 {cluster.primary_need}
               </span>
@@ -113,7 +113,7 @@ export default async function ClusterDetailPage({
         >
           <h2
             className="mb-2 text-xs uppercase tracking-wide"
-            style={{ color: '#8b8680' }}
+            style={{ color: '#6b6560' }}
           >
             Latest brief synthesis
           </h2>
@@ -131,7 +131,7 @@ export default async function ClusterDetailPage({
           Items in this cluster ({ranked.length})
         </h2>
         {ranked.length === 0 ? (
-          <p className="text-sm" style={{ color: '#8b8680' }}>
+          <p className="text-sm" style={{ color: '#6b6560' }}>
             No items linked yet.
           </p>
         ) : (
@@ -140,7 +140,7 @@ export default async function ClusterDetailPage({
             style={{ borderColor: '#e5e1d8', backgroundColor: 'white' }}
           >
             <table className="w-full text-sm">
-              <thead style={{ backgroundColor: '#fafaf7', color: '#8b8680' }}>
+              <thead style={{ backgroundColor: '#fafaf7', color: '#6b6560' }}>
                 <tr className="text-left text-xs uppercase tracking-wide">
                   <th className="px-3 py-2">Title</th>
                   <th className="px-3 py-2">Stage</th>
@@ -166,16 +166,16 @@ export default async function ClusterDetailPage({
                         style={
                           entry.item.prd_content
                             ? { backgroundColor: '#ecfdf5', color: '#059669' }
-                            : { backgroundColor: '#f5f0eb', color: '#8b8680' }
+                            : { backgroundColor: '#f5f0eb', color: '#6b6560' }
                         }
                       >
                         {entry.item.prd_content ? 'PRD' : 'Brief'}
                       </span>
                     </td>
-                    <td className="px-3 py-2 text-xs" style={{ color: '#8b8680' }}>
+                    <td className="px-3 py-2 text-xs" style={{ color: '#6b6560' }}>
                       {entry.item.stage}
                     </td>
-                    <td className="px-3 py-2 text-xs" style={{ color: '#8b8680' }}>
+                    <td className="px-3 py-2 text-xs" style={{ color: '#6b6560' }}>
                       {entry.item.status}
                     </td>
                     <td className="px-3 py-2 text-right font-mono text-xs">
@@ -209,21 +209,21 @@ export default async function ClusterDetailPage({
               >
                 <span
                   className="rounded px-1.5 py-0.5 text-[10px] uppercase"
-                  style={{ backgroundColor: '#f5f0eb', color: '#8b8680' }}
+                  style={{ backgroundColor: '#f5f0eb', color: '#6b6560' }}
                 >
                   {(src as { source_kind: string }).source_kind}
                 </span>
                 <span style={{ color: '#1a1a2e' }}>
                   {(src as { citation: string }).citation || '(no citation)'}
                 </span>
-                <span className="ml-auto" style={{ color: '#8b8680' }}>
+                <span className="ml-auto" style={{ color: '#6b6560' }}>
                   weight {(src as { weight: number }).weight}
                 </span>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-sm" style={{ color: '#8b8680' }}>
+          <p className="text-sm" style={{ color: '#6b6560' }}>
             No evidence linked yet — sources accumulate as signals get filed onto this cluster.
           </p>
         )}
@@ -235,7 +235,7 @@ export default async function ClusterDetailPage({
 function Stat({ label, value, hint }: { label: string; value: number; hint: string }) {
   return (
     <div className="text-center" title={hint}>
-      <div className="text-xs uppercase tracking-wide" style={{ color: '#8b8680' }}>
+      <div className="text-xs uppercase tracking-wide" style={{ color: '#6b6560' }}>
         {label}
       </div>
       <div className="font-mono text-sm font-semibold" style={{ color: '#1a1a2e' }}>

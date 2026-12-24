@@ -8,14 +8,14 @@ This is the running source of truth for Ships Itself launch work outside the sep
 
 Decision recorded 2026-07-16 after direct coordination with the Fable/Claude Code session:
 
-- [x] Create an empty standalone workspace at `/Users/miguel/canon`.
-- [x] Assign the new Canon application to Fable/Claude Code; it must not make further Canon edits in `/Users/miguel/selfimprove`.
+- [x] Create an empty standalone workspace at `~/canon`.
+- [x] Assign the new Canon application to Fable/Claude Code; it must not make further Canon edits in `~/selfimprove`.
 - [x] Assign the legacy `/pilot` export and retirement work to Codex in this SelfImprove workspace.
-- [x] Open `/Users/miguel/canon` directly in a separate Claude Code task. The Claude session is resumable as `6fa116ff-4339-4834-b516-0bc4b1ac561e`.
+- [x] Open `~/canon` directly in a separate Claude Code task. The Claude session is resumable as `6fa116ff-4339-4834-b516-0bc4b1ac561e`.
 - [x] Finish Canon Milestone 1 and its read-only player. Local gate: 24 test files, 205 tests, typecheck, lint, and production build pass.
 - [x] Give Canon its own private GitHub repository, Vercel project, production deployment, and domain at `makeitcanon.com`.
 - [x] Create Canon-owned Supabase, Postgres schema, least-privilege app credentials, signed-voter secret, and private `canon-media` storage. Analytics, provider budgets, and autonomous generation remain separate follow-ups.
-- [x] Export only versioned show/episode data, aggregate vote totals, and an asset manifest from SelfImprove. The live three-episode snapshot is in `/Users/miguel/handoff/canon/` as `canon-export.v1.json`, `asset-manifest.v1.json`, and `SHA256SUMS`; checksums and the privacy scan pass. All six media entries intentionally remain `approved: false` pending explicit review.
+- [x] Export only versioned show/episode data, aggregate vote totals, and an asset manifest from SelfImprove. The live three-episode snapshot is in `~/handoff/canon/` as `canon-export.v1.json`, `asset-manifest.v1.json`, and `SHA256SUMS`; checksums and the privacy scan pass. All six media entries intentionally remain `approved: false` pending explicit review.
 - [ ] Review the six exported media entries, then rerun `npm run export:canon -- --approve-assets` immediately before Canon import if they are cleared for rehosting. The exporter streams media for hashes and never writes video copies locally.
 - [ ] Copy and re-host approved pilot media into Canon-owned storage; do not leave Canon dependent on SelfImprove storage URLs.
 - [x] Secure Canon admin/destructive mutations with bearer authorization and idempotency keys. Public voting now uses a signed voter token and database uniqueness; rate limiting and an optional bot challenge remain defense-in-depth follow-ups.
@@ -60,7 +60,7 @@ The temporary SelfImprove pilot spend-brake exception is retired with the old ru
 - [ ] **Repair the Stripe webhook subscription.** Enable at least `checkout.session.completed`, `customer.subscription.updated`, and `customer.subscription.deleted` for the deployed webhook endpoint. Confirm the endpoint secret in Vercel matches it.
 - [ ] **Finish Stripe account activation.** Payouts were disabled during the audit. Complete the required business/bank verification before launch.
 - [ ] **Run one controlled end-to-end billing test.** Verify trial creation, application tier upgrade, billing portal access, plan change, cancellation, failed-payment downgrade, and webhook retry behavior. Refund or cancel the test subscription afterward.
-- [ ] **Configure a verified email sender.** Verify a domain Miguel owns in Resend and set `RESEND_FROM_EMAIL`. Email intentionally remains disabled when no verified sender is configured.
+- [ ] **Configure a verified email sender.** Verify a domain the Ships Itself team owns in Resend and set `RESEND_FROM_EMAIL`. Email intentionally remains disabled when no verified sender is configured.
 - [ ] **Create and verify a GA4 property.** Set `NEXT_PUBLIC_GA_MEASUREMENT_ID`, deploy, validate page views and the `sign_up_started`, `onboarding_project_created`, `onboarding_completed`, `checkout_started`, and `checkout_redirected` events in DebugView.
 - [ ] **Run authenticated production QA.** Complete fresh GitHub and Google signups, returning-user login, logout, onboarding, dashboard, project switching, and GitHub repository access in the production deployment. Confirm the GitHub provider token survives first signup and refresh.
 - [x] **Restore the GitHub/Vercel production path.** Pushes to `main` now create production builds in the existing `selfimprove` project; no claimable project was created.
@@ -83,7 +83,7 @@ The temporary SelfImprove pilot spend-brake exception is retired with the old ru
 - [ ] Create or claim the official Facebook page.
 - [ ] Create or claim the official X/Twitter account.
 - [ ] Use the owned canonical domain, consistent handle, logo, bio, and OG image on each profile.
-- [ ] Add the verified profile URLs to the site footer and structured `sameAs` metadata only after the accounts exist and Miguel confirms the exact URLs.
+- [ ] Add the verified profile URLs to the site footer and structured `sameAs` metadata only after the accounts exist and the Ships Itself team confirms the exact URLs.
 
 ## P2 — engineering health
 

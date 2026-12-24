@@ -31,7 +31,7 @@ function ConfidenceBar({ value }: { value: number }) {
           }}
         />
       </div>
-      <span className="text-xs tabular-nums" style={{ color: '#8b8680' }}>
+      <span className="text-xs tabular-nums" style={{ color: '#6b6560' }}>
         {pct}%
       </span>
     </div>
@@ -119,7 +119,7 @@ export function BriefsCards({ items, roadmapCount }: { items: RoadmapItemRow[]; 
                 >
                   {item.title}
                 </Link>
-                <p className="text-sm mt-1 line-clamp-3" style={{ color: '#8b8680' }}>
+                <p className="text-sm mt-1 line-clamp-3" style={{ color: '#6b6560' }}>
                   {item.description}
                 </p>
               </div>
@@ -142,7 +142,7 @@ export function BriefsCards({ items, roadmapCount }: { items: RoadmapItemRow[]; 
             </div>
 
             {/* Metrics row: confidence bar + evidence + impact estimate + date */}
-            <div className="flex flex-wrap items-center gap-4 text-xs mb-4" style={{ color: '#8b8680' }}>
+            <div className="flex flex-wrap items-center gap-4 text-xs mb-4" style={{ color: '#6b6560' }}>
               <ConfidenceBar value={item.confidence} />
               <span>{evidenceCount} signal{evidenceCount === 1 ? '' : 's'}</span>
               {topEstimate && (
@@ -158,7 +158,7 @@ export function BriefsCards({ items, roadmapCount }: { items: RoadmapItemRow[]; 
               <button
                 onClick={() => handleFeedback(item.id, 'up')}
                 className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-md border transition-colors hover:bg-green-50"
-                style={{ borderColor: '#e8e4de', color: item.feedback_up > 0 ? '#059669' : '#8b8680' }}
+                style={{ borderColor: '#e8e4de', color: item.feedback_up > 0 ? '#059669' : '#6b6560' }}
               >
                 <span style={{ fontSize: '14px' }}>+1</span>
                 {item.feedback_up > 0 && <span>{item.feedback_up}</span>}
@@ -166,7 +166,7 @@ export function BriefsCards({ items, roadmapCount }: { items: RoadmapItemRow[]; 
               <button
                 onClick={() => handleFeedback(item.id, 'down')}
                 className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-md border transition-colors hover:bg-red-50"
-                style={{ borderColor: '#e8e4de', color: item.feedback_down > 0 ? '#dc2626' : '#8b8680' }}
+                style={{ borderColor: '#e8e4de', color: item.feedback_down > 0 ? '#dc2626' : '#6b6560' }}
               >
                 <span style={{ fontSize: '14px' }}>-1</span>
                 {item.feedback_down > 0 && <span>{item.feedback_down}</span>}
@@ -178,7 +178,7 @@ export function BriefsCards({ items, roadmapCount }: { items: RoadmapItemRow[]; 
                 onClick={() => handleArchive(item.id)}
                 disabled={archivingId === item.id}
                 className="text-xs font-medium px-3 py-1.5 rounded-lg border transition-colors hover:bg-gray-50 disabled:opacity-50"
-                style={{ borderColor: '#e8e4de', color: '#8b8680' }}
+                style={{ borderColor: '#e8e4de', color: '#6b6560' }}
               >
                 {archivingId === item.id ? 'Archiving...' : 'Archive'}
               </button>

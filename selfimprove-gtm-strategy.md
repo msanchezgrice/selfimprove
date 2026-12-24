@@ -98,7 +98,7 @@ These are the channels where the indie dev / vibe coder audience already lives. 
 **Twitter/X — Build in Public**
 The single most important channel. The target audience lives here.
 
-- Personal account (@miguelsgrice or similar) sharing the SelfImprove journey
+- Founder account sharing the SelfImprove journey
 - Daily posts: product updates, user wins, "before/after" roadmap screenshots, metrics
 - Thread format for deep dives: "How SelfImprove found a checkout bug I didn't know about"
 - Engage with the #buildinpublic, #indiehackers, #vibecodeing communities

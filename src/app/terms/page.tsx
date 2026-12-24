@@ -14,7 +14,7 @@ export default function TermsPage() {
       <MarketingNav />
       <main className="mx-auto max-w-3xl px-6 py-20 text-[#4f4a46]">
         <h1 className="text-4xl font-bold text-[#1a1a2e]">Terms of Service</h1>
-        <p className="mt-3 text-sm text-[#8b8680]">Effective July 16, 2026</p>
+        <p className="mt-3 text-sm text-[#6b6560]">Effective July 16, 2026</p>
         <div className="mt-10 space-y-8 leading-7">
           <section><h2 className="text-xl font-semibold text-[#1a1a2e]">Using Ships Itself</h2><p className="mt-2">You must have authority to connect each repository, website, analytics property, and data source you add. You are responsible for activity performed through your account and for keeping credentials secure.</p></section>
           <section><h2 className="text-xl font-semibold text-[#1a1a2e]">AI-generated output</h2><p className="mt-2">Roadmap suggestions, analysis, code, and other AI-generated output may be incomplete or incorrect. Review output, tests, permissions, and deployment impact before approving or shipping changes.</p></section>

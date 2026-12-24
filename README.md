@@ -84,7 +84,7 @@ Signals (widget, voice, GitHub, analytics, errors, codebase scan)
 1. **Clone the repo**
 
 ```bash
-git clone https://github.com/msanchezgrice/selfimprove.git
+git clone <your-fork-or-mirror-url> selfimprove
 cd selfimprove
 ```
 

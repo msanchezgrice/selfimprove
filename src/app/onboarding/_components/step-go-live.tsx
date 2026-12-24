@@ -116,7 +116,7 @@ export function StepGoLive({
         </h2>
         <p
           className="text-sm mx-auto"
-          style={{ color: '#8b8680', maxWidth: '400px' }}
+          style={{ color: '#6b6560', maxWidth: '400px' }}
         >
           Ships Itself is watching your app. Signals flow in, roadmap populates.
           Here&apos;s your setup:
@@ -143,7 +143,7 @@ export function StepGoLive({
                 >
                   {check.title}
                 </p>
-                <p className="text-xs mt-0.5" style={{ color: '#8b8680' }}>
+                <p className="text-xs mt-0.5" style={{ color: '#6b6560' }}>
                   {check.detail}
                 </p>
               </div>
@@ -174,7 +174,7 @@ export function StepGoLive({
               >
                 Waiting for first signals...
               </p>
-              <p className="text-xs mt-0.5" style={{ color: '#8b8680' }}>
+              <p className="text-xs mt-0.5" style={{ color: '#6b6560' }}>
                 First roadmap items appear within 24h of user activity.
               </p>
             </div>
@@ -186,7 +186,7 @@ export function StepGoLive({
       <div className="mb-6">
         <p
           className="text-xs font-semibold uppercase tracking-wider mb-3"
-          style={{ color: '#8b8680' }}
+          style={{ color: '#6b6560' }}
         >
           What&apos;s next
         </p>
@@ -214,7 +214,7 @@ export function StepGoLive({
                   {item.period}
                 </p>
               </div>
-              <p className="text-xs leading-relaxed" style={{ color: '#8b8680' }}>
+              <p className="text-xs leading-relaxed" style={{ color: '#6b6560' }}>
                 {item.description}
               </p>
             </div>
