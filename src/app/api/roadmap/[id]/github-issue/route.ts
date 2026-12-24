@@ -16,6 +16,18 @@ export async function POST(
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
+  // Authorise with the session (RLS) client before the service-role client
+  // touches the item: only members of the item's org can see it here.
+  const { data: ownedItem } = await supabase
+    .from('roadmap_items')
+    .select('id')
+    .eq('id', id)
+    .maybeSingle()
+
+  if (!ownedItem) {
+    return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  }
+
   // Get the GitHub provider token (session first, then DB fallback)
   const providerToken = await getGitHubToken()
   if (!providerToken) {

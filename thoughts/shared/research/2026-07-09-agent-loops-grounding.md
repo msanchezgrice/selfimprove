@@ -3,7 +3,7 @@
 
 ## 1. Where the product actually is (verified against the repo)
 
-Deployed and substantially complete — live at https://selfimprove-iota.vercel.app, Supabase `gsazgjlcyisllrncfsik`, Fly.io worker `selfimprove-worker` (4GB VM), repo `msanchezgrice/selfimprove`, main in sync with origin, 92 commits, last commit 2026-04-27.
+Deployed and substantially complete — live at https://selfimprove-iota.vercel.app, Supabase `gsazgjlcyisllrncfsik`, Fly.io worker `selfimprove-worker` (4GB VM), repo `selfimprove`, main in sync with origin, 92 commits, last commit 2026-04-27.
 
 Two eras:
 - **Phase 1 (Apr 8–10):** full SaaS — widget (`public/widget.js`, closed Shadow DOM, domain allowlist, one-shot Gemini voice), signals API, roadmap + PRD generation, Stripe tiers ($0/$49/$199 in `src/lib/constants/tiers.ts`), CLI onboarding, GitHub App + AES-256-GCM token encryption, email digests, Fly worker that has genuinely opened PRs (`selfimprove/auto-*` branches on remote).

@@ -27,7 +27,7 @@ export default async function SignalsPage({
         <h1 className="text-xl font-semibold" style={{ color: '#1a1a2e' }}>
           Signals
         </h1>
-        <p className="text-sm" style={{ color: '#8b8680' }}>
+        <p className="text-sm" style={{ color: '#6b6560' }}>
           {signals?.length ?? 0} signals received
         </p>
       </div>

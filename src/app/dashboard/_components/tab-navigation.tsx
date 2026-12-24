@@ -43,7 +43,7 @@ export function TabNavigation() {
                 ${isActive ? '' : 'hover:text-gray-700'}
               `}
               style={{
-                color: isActive ? '#6366f1' : '#8b8680',
+                color: isActive ? '#6366f1' : '#6b6560',
               }}
             >
               {tab.label}

@@ -101,21 +101,37 @@ export function StepConfigureAi({
   canAutoImplement,
 }: StepConfigureAiProps) {
   const [priority, setPriority] = useState('balanced')
-  const [preFilled, setPreFilled] = useState(false)
   const [automationLevel, setAutomationLevel] = useState<AutomationLevel>(
     mapPropsToAutomation(autoImplement)
   )
+  // The "Pre-filled" badge shows once product context has arrived. The wizard
+  // only ever sets productContext from null to a value, so this is derived
+  // from the prop instead of being mirrored into state by an effect.
+  const preFilled = Boolean(productContext)
 
-  // Auto-populate fields when product context arrives from background analysis
+  // When product context arrives, adopt its suggested priority unless the
+  // user already picked one. This component's own state is adjusted while
+  // rendering; the wizard's copy (roiFocus) is synced in the effect below.
+  const [appliedContext, setAppliedContext] = useState<ProductContextData | null>(null)
+  if (productContext && productContext !== appliedContext) {
+    setAppliedContext(productContext)
+    if (priority === 'balanced' && productContext.priority_suggestion) {
+      setPriority(productContext.priority_suggestion)
+    }
+  }
+
+  // Auto-populate the wizard's fields when product context arrives from background analysis
   useEffect(() => {
     if (productContext) {
       if (!productDescription) setProductDescription(productContext.description)
       if (!targetUsers) setTargetUsers(productContext.target_users)
       if (!currentFeatures) setCurrentFeatures(productContext.features)
-      if (priority === 'balanced' && productContext.priority_suggestion) {
-        handlePriorityChange(productContext.priority_suggestion)
+      // `priority` equals the suggestion here exactly when the suggestion was
+      // adopted above (or the user had already picked that same value, in
+      // which case roiFocus already matches and this is a no-op).
+      if (productContext.priority_suggestion && priority === productContext.priority_suggestion) {
+        setRoiFocus(productContext.priority_suggestion as RoiFocus)
       }
-      setPreFilled(true)
     }
     // Only run when productContext changes, not on every field edit
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -155,7 +171,7 @@ export function StepConfigureAi({
           >
             Configure your AI PM
           </h2>
-          <p className="text-sm" style={{ color: '#8b8680' }}>
+          <p className="text-sm" style={{ color: '#6b6560' }}>
             Tell the AI about your product. Everything here can be changed later.
           </p>
         </div>
@@ -167,8 +183,8 @@ export function StepConfigureAi({
           className="flex items-center gap-2 mb-3 px-3 py-2 rounded-xl"
           style={{ backgroundColor: '#f5f3ef' }}
         >
-          <Loader2 size={14} className="animate-spin" style={{ color: '#8b8680' }} />
-          <span className="text-xs" style={{ color: '#8b8680' }}>
+          <Loader2 size={14} className="animate-spin" style={{ color: '#6b6560' }} />
+          <span className="text-xs" style={{ color: '#6b6560' }}>
             Analyzing your product...
           </span>
         </div>
@@ -283,10 +299,10 @@ export function StepConfigureAi({
             <ChevronDown
               size={16}
               className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
-              style={{ color: '#8b8680' }}
+              style={{ color: '#6b6560' }}
             />
           </div>
-          <p className="text-xs mt-1" style={{ color: '#8b8680' }}>
+          <p className="text-xs mt-1" style={{ color: '#6b6560' }}>
             Biases ROI scoring toward your priority.
           </p>
         </div>
@@ -296,7 +312,7 @@ export function StepConfigureAi({
       <div className="mt-5">
         <p
           className="text-xs font-semibold uppercase tracking-wider mb-3"
-          style={{ color: '#8b8680' }}
+          style={{ color: '#6b6560' }}
         >
           Automation level
         </p>
@@ -349,7 +365,7 @@ export function StepConfigureAi({
                   </p>
                   <p
                     className="text-xs mt-0.5"
-                    style={{ color: '#8b8680' }}
+                    style={{ color: '#6b6560' }}
                   >
                     {opt.description}{disabled ? ' Upgrade to Pro to enable this.' : ''}
                   </p>

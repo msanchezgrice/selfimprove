@@ -31,6 +31,10 @@ function getInitials(email: string | undefined): string {
   return name.slice(0, 2).toUpperCase()
 }
 
+function rememberSelectedProject(projectId: string) {
+  document.cookie = `selfimprove_project=${projectId};path=/;max-age=31536000`
+}
+
 function useSlugFromPathname() {
   const pathname = usePathname()
   const match = pathname.match(/^\/dashboard\/([^/]+)/)
@@ -62,7 +66,7 @@ export function DashboardSidebar({ user, orgName }: DashboardSidebarProps) {
           setSelectedProjectId(saved)
         } else if (data.projects?.length > 0) {
           setSelectedProjectId(data.projects[0].id)
-          document.cookie = `selfimprove_project=${data.projects[0].id};path=/;max-age=31536000`
+          rememberSelectedProject(data.projects[0].id)
         }
       })
       .catch(() => {})
@@ -81,7 +85,7 @@ export function DashboardSidebar({ user, orgName }: DashboardSidebarProps) {
 
   const switchProject = (project: { id: string; slug: string }) => {
     setSelectedProjectId(project.id)
-    document.cookie = `selfimprove_project=${project.id};path=/;max-age=31536000`
+    rememberSelectedProject(project.id)
     setShowProjectPicker(false)
     router.push(`/dashboard/${project.slug}/roadmap`)
   }
@@ -105,7 +109,7 @@ export function DashboardSidebar({ user, orgName }: DashboardSidebarProps) {
           </div>
           <div
             className="mt-1 text-xs font-medium truncate"
-            style={{ color: '#8b8680' }}
+            style={{ color: '#6b6560' }}
           >
             {orgName}
           </div>
@@ -121,7 +125,7 @@ export function DashboardSidebar({ user, orgName }: DashboardSidebarProps) {
             <span className="truncate">
               {projects.find(p => p.id === selectedProjectId)?.name || 'Select project'}
             </span>
-            <ChevronDown size={14} style={{ color: '#8b8680' }} />
+            <ChevronDown size={14} style={{ color: '#6b6560' }} />
           </button>
 
           {showProjectPicker && (
@@ -141,7 +145,7 @@ export function DashboardSidebar({ user, orgName }: DashboardSidebarProps) {
                 >
                   <span className="truncate">{p.name}</span>
                   {p.framework && (
-                    <span className="ml-auto text-xs" style={{ color: '#8b8680' }}>{p.framework}</span>
+                    <span className="ml-auto text-xs" style={{ color: '#6b6560' }}>{p.framework}</span>
                   )}
                 </button>
               ))}
@@ -222,7 +226,7 @@ export function DashboardSidebar({ user, orgName }: DashboardSidebarProps) {
                 font-medium transition-colors duration-150 hover:bg-gray-50
                 cursor-pointer
               "
-              style={{ color: '#8b8680' }}
+              style={{ color: '#6b6560' }}
             >
               <LogOut size={16} strokeWidth={1.5} />
               Sign out
@@ -265,7 +269,15 @@ function MobileMenu({
   slug: string
 }) {
   const [open, setOpen] = useState(false)
+  const [lastPathname, setLastPathname] = useState(pathname)
   const menuRef = useRef<HTMLDivElement>(null)
+
+  // Close on route change. Adjusted while rendering (rather than in an effect)
+  // so the menu is already closed in the first render of the new route.
+  if (lastPathname !== pathname) {
+    setLastPathname(pathname)
+    setOpen(false)
+  }
 
   const navItems = navDefs.map((d) => ({
     href: `/dashboard/${slug}/${d.path}`,
@@ -283,11 +295,6 @@ function MobileMenu({
     if (open) document.addEventListener('mousedown', handleClick)
     return () => document.removeEventListener('mousedown', handleClick)
   }, [open])
-
-  // Close on route change
-  useEffect(() => {
-    setOpen(false)
-  }, [pathname])
 
   return (
     <div ref={menuRef} className="relative">
@@ -309,7 +316,7 @@ function MobileMenu({
           style={{ borderColor: '#e8e4de' }}
         >
           <div className="px-4 py-2">
-            <div className="text-xs font-medium" style={{ color: '#8b8680' }}>
+            <div className="text-xs font-medium" style={{ color: '#6b6560' }}>
               {orgName}
             </div>
           </div>
@@ -370,7 +377,7 @@ function MobileMenu({
                   font-medium transition-colors duration-150 hover:bg-gray-50
                   cursor-pointer
                 "
-                style={{ color: '#8b8680' }}
+                style={{ color: '#6b6560' }}
               >
                 <LogOut size={16} strokeWidth={1.5} />
                 Sign out

@@ -1,6 +1,6 @@
 # HANDOFF — "Patch Notes" self-improving episodic video pilot
 
-_Last updated: July 15, 2026, ~5:30pm CT. Repo: `msanchezgrice/selfimprove` (PUBLIC — never commit secrets here). Live: **https://selfimprove-iota.vercel.app/pilot**_
+_Last updated: July 15, 2026, ~5:30pm CT. Repo: `selfimprove` (PUBLIC — never commit secrets here). Live: **https://selfimprove-iota.vercel.app/pilot**_
 
 ## What this is
 
@@ -40,7 +40,7 @@ Scheduled task **`trig_01PWCJf8g74WgY3qWBsUq1Bs`** — "Patch Notes nightly epis
 ## Environment / access map (for a Claude session)
 
 - **Sandbox egress is blocked** to the Vercel app, Supabase, platform.higgsfield.ai, and CloudFront. Workarounds: WebFetch for GETs; for POST/PUT use the user's Chrome via Control_Chrome tools — open a **dedicated new tab and always pass `tab_id`** (the user browses actively; we collided). For Supabase Storage writes, open any `gsazgjlcyisllrncfsik.supabase.co` URL in that tab and fetch same-origin with the service-role key from `.env.local`.
-- **git push**: only the user can (macOS keychain auth). Agent workflow: edit in cloud clone → `device_commit_files` into `/Users/miguel/selfimprove` → ask user to push (Vercel auto-deploys from main).
+- **git push**: only the user can (macOS keychain auth). Agent workflow: edit in cloud clone → `device_commit_files` into `~/selfimprove` → ask user to push (Vercel auto-deploys from main).
 - **Vercel**: MCP connector works for deployments/logs (project `prj_zpcue7ZvHmqaIoqWUyulft6GsEQQ`, team `team_u0wDTS7c5LCJER7iJRLHOLWM`). No env-var tool — env changes go through the dashboard UI via Chrome (works fine).
 - **Secrets**: `ANTHROPIC_API_KEY` in Vercel prod was rotated ~4pm CT today (old one was dead). ⚠️ The user's local `.env.local` still holds the DEAD Anthropic key — run `vercel env pull` locally to refresh. `CRON_SECRET` (keyed endpoints) is in `.env.local` and Vercel env. Never paste any of these into this public repo.
 

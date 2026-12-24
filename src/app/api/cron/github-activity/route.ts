@@ -7,6 +7,25 @@ import { decryptIfNeeded } from '@/lib/crypto'
 export const maxDuration = 300
 export const dynamic = 'force-dynamic'
 
+/** The fields of a GitHub REST "list repository issues" item this job reads. */
+interface GitHubIssue {
+  number: number
+  title: string
+  body?: string | null
+  html_url: string
+  created_at: string
+  /** Present only when the "issue" is actually a pull request. */
+  pull_request?: unknown
+  labels?: Array<string | { name?: string | null }>
+  user?: { login?: string } | null
+}
+
+function labelNames(issue: GitHubIssue): string[] {
+  return (issue.labels ?? [])
+    .map((label) => (typeof label === 'string' ? label : label.name))
+    .filter((name): name is string => typeof name === 'string')
+}
+
 export async function GET(request: Request) {
   const authHeader = request.headers.get('authorization')
   const cronSecret = process.env.CRON_SECRET
@@ -60,36 +79,53 @@ export async function GET(request: Request) {
       )
 
       if (!issuesRes.ok) continue
-      const issues = await issuesRes.json()
+      const issues: GitHubIssue[] = await issuesRes.json()
 
       // Filter: only new issues (not PRs), created after our cutoff
-      const newIssues = issues.filter((i: any) =>
+      const newIssues = issues.filter((i) =>
         !i.pull_request &&
         new Date(i.created_at) > new Date(oneDayAgo)
       )
 
       if (newIssues.length === 0) continue
 
-      // Check which issues we've already imported (by checking metadata)
-      const { data: existingSignals } = await supabase
+      // Check which issues we've already imported. Match on the issue's own
+      // identity, not on signal type: bug/chore/infra issues are stored as
+      // 'error'/'builder' signals, so a type='feedback' filter re-imported
+      // them on every run inside the 24h lookback. The query narrows by issue
+      // number (plain digits on the wire); the URL comparison below is what
+      // decides, so a project that switched repos does not lose issue #N of
+      // the new repo to issue #N of the old one.
+      const { data: existingSignals, error: existingError } = await supabase
         .from('signals')
         .select('metadata')
         .eq('project_id', project.id)
-        .eq('type', 'feedback')
+        .in('metadata->>issue_number', newIssues.map((i) => String(i.number)))
 
-      const existingIssueNumbers = new Set(
+      if (existingError) {
+        // Without the lookup we cannot tell new from already-imported; skip
+        // this run rather than insert duplicates. The next run retries.
+        console.error('[github-activity] dedupe lookup failed', {
+          projectId: project.id,
+          message: existingError.message,
+        })
+        continue
+      }
+
+      const existingIssueUrls = new Set(
         (existingSignals || [])
-          .map(s => (s.metadata as any)?.issue_number)
-          .filter(Boolean)
+          .map((s) => (s.metadata as { issue_url?: unknown } | null)?.issue_url)
+          .filter((url): url is string => typeof url === 'string')
       )
 
       const signals = newIssues
-        .filter((i: any) => !existingIssueNumbers.has(i.number))
-        .map((issue: any) => {
-          const labels = (issue.labels || []).map((l: any) => l.name?.toLowerCase())
+        .filter((i) => !existingIssueUrls.has(i.html_url))
+        .map((issue) => {
+          const names = labelNames(issue)
+          const labels = names.map((name) => name.toLowerCase())
           let type: 'feedback' | 'error' | 'builder' = 'feedback'
-          if (labels.some((l: string) => l.includes('bug') || l.includes('error'))) type = 'error'
-          else if (labels.some((l: string) => l.includes('chore') || l.includes('infra'))) type = 'builder'
+          if (labels.some((l) => l.includes('bug') || l.includes('error'))) type = 'error'
+          else if (labels.some((l) => l.includes('chore') || l.includes('infra'))) type = 'builder'
 
           return {
             project_id: project.id,
@@ -100,7 +136,7 @@ export async function GET(request: Request) {
               source: 'github_activity',
               issue_number: issue.number,
               issue_url: issue.html_url,
-              labels: issue.labels?.map((l: any) => l.name) || [],
+              labels: names,
               author: issue.user?.login,
             },
             weight: SIGNAL_WEIGHTS[type] ?? 1,
@@ -108,10 +144,23 @@ export async function GET(request: Request) {
         })
 
       if (signals.length > 0) {
-        await supabase.from('signals').insert(signals)
+        const { error: insertError } = await supabase.from('signals').insert(signals)
+        if (insertError) {
+          console.error('[github-activity] signal insert failed', {
+            projectId: project.id,
+            count: signals.length,
+            message: insertError.message,
+          })
+          continue
+        }
         totalImported += signals.length
       }
-    } catch {}
+    } catch (err) {
+      console.error('[github-activity] project failed', {
+        projectId: project.id,
+        message: err instanceof Error ? err.message : String(err),
+      })
+    }
   }
 
   return NextResponse.json({ imported: totalImported, projects: projects.length })

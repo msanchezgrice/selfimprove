@@ -195,7 +195,7 @@ export default function PricingPage() {
         <h1 className="text-4xl font-bold tracking-tight text-[#1a1a2e] sm:text-5xl">
           Simple, transparent pricing
         </h1>
-        <p className="mx-auto mt-4 max-w-md text-lg text-[#8b8680]">
+        <p className="mx-auto mt-4 max-w-md text-lg text-[#6b6560]">
           Start free, upgrade when you&apos;re ready.
         </p>
       </section>
@@ -229,7 +229,7 @@ export default function PricingPage() {
                 <span className="text-4xl font-bold text-[#1a1a2e]">
                   {price(tier.price)}
                 </span>
-                <span className="text-sm text-[#8b8680]">/mo</span>
+                <span className="text-sm text-[#6b6560]">/mo</span>
               </div>
 
               <ul className="mt-8 flex flex-1 flex-col gap-3">
@@ -253,6 +253,9 @@ export default function PricingPage() {
               >
                 {card.cta}
               </TrackedLink>
+              <p className="mt-3 text-center text-xs text-[#6b6560]">
+                {tier.price === 0 ? "No credit card required" : "14-day free trial on your first plan"}
+              </p>
             </div>
           );
         })}
@@ -268,16 +271,16 @@ export default function PricingPage() {
           <table className="w-full text-left">
             <thead>
               <tr className="border-b border-[#e8e4de]">
-                <th className="px-4 py-3 text-sm font-medium text-[#8b8680]">
+                <th className="px-4 py-3 text-sm font-medium text-[#6b6560]">
                   Feature
                 </th>
-                <th className="px-4 py-3 text-center text-sm font-medium text-[#8b8680]">
+                <th className="px-4 py-3 text-center text-sm font-medium text-[#6b6560]">
                   Free
                 </th>
                 <th className="px-4 py-3 text-center text-sm font-medium text-[#0d9488]">
                   Pro
                 </th>
-                <th className="px-4 py-3 text-center text-sm font-medium text-[#8b8680]">
+                <th className="px-4 py-3 text-center text-sm font-medium text-[#6b6560]">
                   Autonomous
                 </th>
               </tr>
@@ -318,7 +321,7 @@ export default function PricingPage() {
               className="rounded-xl border border-[#e8e4de] bg-white p-6"
             >
               <h3 className="font-semibold text-[#1a1a2e]">{faq.q}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-[#8b8680]">
+              <p className="mt-2 text-sm leading-relaxed text-[#6b6560]">
                 {faq.a}
               </p>
             </div>
@@ -332,7 +335,7 @@ export default function PricingPage() {
           <Link href="/" className="text-lg font-bold text-[#1a1a2e]">
             Ships <span className="text-[#0d9488]">Itself</span>
           </Link>
-          <div className="flex flex-wrap gap-6 text-sm text-[#8b8680]">
+          <div className="flex flex-wrap gap-6 text-sm text-[#6b6560]">
             <Link href="/pricing" className="hover:text-[#1a1a2e]">
               Pricing
             </Link>
@@ -351,8 +354,15 @@ export default function PricingPage() {
             <Link href="/login" className="hover:text-[#1a1a2e]">
               Sign in
             </Link>
+            <a
+              href="mailto:support@shipsitself.com?subject=Feedback"
+              data-shipsitself-feedback
+              className="hover:text-[#1a1a2e]"
+            >
+              Feedback
+            </a>
           </div>
-          <p className="text-xs text-[#8b8680]">
+          <p className="text-xs text-[#6b6560]">
             &copy; {new Date().getFullYear()} Ships Itself. {new URL(SITE_URL).host}
           </p>
         </div>

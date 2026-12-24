@@ -365,6 +365,9 @@ Generate a complete PRD per the prd-author skill procedure:
         'Generate a PRD grounded in the brain context and cluster brief, plus optional page writebacks.',
       model,
       maxTokens: 16384,
+      // 16k output tokens can take longer than the 200s default budget; stay
+      // just inside the 300s function limit instead of failing a slow success.
+      timeoutMs: 260_000,
     })
 
     const { page_updates: pageUpdates, ...prd } = rawResponse

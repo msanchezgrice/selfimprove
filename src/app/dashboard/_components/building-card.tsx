@@ -17,7 +17,7 @@ const categoryConfig: Record<string, { bg: string; text: string; label: string }
 }
 
 const buildStatusConfig: Record<string, { label: string; color: string; bg: string }> = {
-  queued: { label: 'Queued', color: '#8b8680', bg: '#f5f0eb' },
+  queued: { label: 'Queued', color: '#6b6560', bg: '#f5f0eb' },
   approved: { label: 'Ready to build', color: '#6366f1', bg: '#eef2ff' },
   pr_creating: { label: 'Creating PR...', color: '#d97706', bg: '#fffbeb' },
   pr_created: { label: 'PR open', color: '#0891b2', bg: '#ecfeff' },
@@ -72,7 +72,7 @@ export function BuildingCards({ items }: { items: RoadmapItemRow[] }) {
                 >
                   {item.title}
                 </Link>
-                <p className="text-sm mt-1 line-clamp-2" style={{ color: '#8b8680' }}>
+                <p className="text-sm mt-1 line-clamp-2" style={{ color: '#6b6560' }}>
                   {item.description}
                 </p>
               </div>
@@ -93,10 +93,10 @@ export function BuildingCards({ items }: { items: RoadmapItemRow[] }) {
             </div>
 
             {/* Metrics row */}
-            <div className="flex gap-6 text-xs mb-4" style={{ color: '#8b8680' }}>
+            <div className="flex gap-6 text-xs mb-4" style={{ color: '#6b6560' }}>
               <span>Impact: <strong style={{ color: '#1a1a2e' }}>{item.impact}/10</strong></span>
               <span>Size: <strong style={{ color: '#1a1a2e' }}>{item.size}/10</strong></span>
-              <span>ROI: <strong style={{ color: item.roi_score >= 7 ? '#059669' : item.roi_score >= 4 ? '#d97706' : '#8b8680' }}>{item.roi_score.toFixed(1)}</strong></span>
+              <span>ROI: <strong style={{ color: item.roi_score >= 7 ? '#059669' : item.roi_score >= 4 ? '#d97706' : '#6b6560' }}>{item.roi_score.toFixed(1)}</strong></span>
               <span>Confidence: <strong style={{ color: '#1a1a2e' }}>{item.confidence}%</strong></span>
             </div>
 
@@ -134,7 +134,7 @@ export function BuildingCards({ items }: { items: RoadmapItemRow[] }) {
                 </a>
               )}
               {!item.github_issue_url && !item.pr_url && (
-                <span className="text-xs" style={{ color: '#8b8680' }}>No GitHub links yet</span>
+                <span className="text-xs" style={{ color: '#6b6560' }}>No GitHub links yet</span>
               )}
 
               {/* Build Now button for items ready to implement */}

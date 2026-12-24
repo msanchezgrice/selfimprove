@@ -14,7 +14,7 @@ export default function PrivacyPage() {
       <MarketingNav />
       <main className="mx-auto max-w-3xl px-6 py-20 text-[#4f4a46]">
         <h1 className="text-4xl font-bold text-[#1a1a2e]">Privacy Policy</h1>
-        <p className="mt-3 text-sm text-[#8b8680]">Effective July 16, 2026</p>
+        <p className="mt-3 text-sm text-[#6b6560]">Effective July 16, 2026</p>
         <div className="mt-10 space-y-8 leading-7">
           <section><h2 className="text-xl font-semibold text-[#1a1a2e]">Information we collect</h2><p className="mt-2">We collect account identifiers from the sign-in provider you choose, project configuration you submit, feedback and product signals sent to your projects, and operational data needed to secure and improve the service.</p></section>
           <section><h2 className="text-xl font-semibold text-[#1a1a2e]">How we use information</h2><p className="mt-2">We use this information to authenticate users, operate project workspaces, analyze product signals, generate roadmap suggestions, provide requested automation, process subscriptions, prevent abuse, and diagnose reliability issues.</p></section>

@@ -133,48 +133,72 @@ export function RoadmapView({
     return Array.from(set).sort()
   }, [data.items])
 
+  // Request the roadmap for the current filters. No state updates here.
+  const fetchRoadmap = useCallback(async (): Promise<RoadmapApiResponse> => {
+    const params = new URLSearchParams()
+    if (focus) params.set('focus', focus)
+    if (categories.length > 0) params.set('category', categories.join(','))
+    if (minConfidence > 0) params.set('minConfidence', String(minConfidence))
+    if (clusterSlug) params.set('clusterSlugs', clusterSlug)
+    if (stage !== 'roadmap') params.set('stage', stage)
+    if (showDismissed) {
+      params.set('status', 'proposed,approved,building,dismissed')
+    }
+    params.set('limit', '100')
+    const res = await fetch(`/api/projects/${projectId}/roadmap?${params.toString()}`)
+    if (!res.ok) {
+      const j = await res.json().catch(() => null)
+      throw new Error(j?.error ?? `HTTP ${res.status}`)
+    }
+    return (await res.json()) as RoadmapApiResponse
+  }, [projectId, focus, categories, minConfidence, clusterSlug, stage, showDismissed])
+
+  // Store a request's outcome once it settles (never synchronously).
+  const settleRoadmap = useCallback(
+    (request: Promise<RoadmapApiResponse>) =>
+      request
+        .then((json) => setData(json))
+        .catch((err: unknown) =>
+          setError(err instanceof Error ? err.message : 'Failed to load roadmap'),
+        )
+        .finally(() => setLoading(false)),
+    [],
+  )
+
   const refetch = useCallback(async () => {
     setLoading(true)
     setError(null)
-    try {
-      const params = new URLSearchParams()
-      if (focus) params.set('focus', focus)
-      if (categories.length > 0) params.set('category', categories.join(','))
-      if (minConfidence > 0) params.set('minConfidence', String(minConfidence))
-      if (clusterSlug) params.set('clusterSlugs', clusterSlug)
-      if (stage !== 'roadmap') params.set('stage', stage)
-      if (showDismissed) {
-        params.set('status', 'proposed,approved,building,dismissed')
-      }
-      params.set('limit', '100')
-      const res = await fetch(`/api/projects/${projectId}/roadmap?${params.toString()}`)
-      if (!res.ok) {
-        const j = await res.json().catch(() => null)
-        throw new Error(j?.error ?? `HTTP ${res.status}`)
-      }
-      const json = (await res.json()) as RoadmapApiResponse
-      setData(json)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load roadmap')
-    } finally {
-      setLoading(false)
+    await settleRoadmap(fetchRoadmap())
+  }, [fetchRoadmap, settleRoadmap])
+
+  const showingInitialView =
+    focus === '' &&
+    categories.length === 0 &&
+    minConfidence === 0 &&
+    !clusterSlug &&
+    stage === 'roadmap' &&
+    !showDismissed
+
+  // A filter change triggers a fetch (effect below). Mark it as loading and
+  // clear the previous error while rendering that change, rather than with a
+  // synchronous setState inside the effect. `fetchRoadmap` changes identity
+  // exactly when the filters (or project) do.
+  const [requestedFetch, setRequestedFetch] = useState(() => fetchRoadmap)
+  if (requestedFetch !== fetchRoadmap) {
+    setRequestedFetch(() => fetchRoadmap)
+    if (!showingInitialView) {
+      setLoading(true)
+      setError(null)
     }
-  }, [projectId, focus, categories, minConfidence, clusterSlug, stage, showDismissed])
+  }
 
   useEffect(() => {
-    if (
-      focus === '' &&
-      categories.length === 0 &&
-      minConfidence === 0 &&
-      !clusterSlug &&
-      stage === 'roadmap' &&
-      !showDismissed
-    ) {
+    if (showingInitialView) {
       // Showing initial canonical view; no need to refetch.
       return
     }
-    refetch()
-  }, [focus, categories, minConfidence, clusterSlug, stage, showDismissed, refetch])
+    void settleRoadmap(fetchRoadmap())
+  }, [showingInitialView, fetchRoadmap, settleRoadmap])
 
   const handleBootstrap = useCallback(async () => {
     setBootstrapping(true)
@@ -219,7 +243,7 @@ export function RoadmapView({
           <h1 className="text-xl font-semibold" style={{ color: '#1a1a2e' }}>
             Roadmap
           </h1>
-          <p className="text-sm" style={{ color: '#8b8680' }}>
+          <p className="text-sm" style={{ color: '#6b6560' }}>
             {data.total} item{data.total === 1 ? '' : 's'} · focus:{' '}
             <span
               className="font-medium"
@@ -393,7 +417,7 @@ export function RoadmapView({
 
         <label
           className="ml-2 flex cursor-pointer items-center gap-1 text-xs"
-          style={{ color: '#8b8680' }}
+          style={{ color: '#6b6560' }}
           title="Show dismissed items \u2014 useful to audit auto-merged duplicates and stale items recycled by the daily pipeline."
         >
           <input
@@ -417,7 +441,7 @@ export function RoadmapView({
               setShowDismissed(false)
             }}
             className="ml-auto rounded-md border px-2 py-1 text-xs"
-            style={{ borderColor: '#e5e1d8', color: '#8b8680', backgroundColor: 'white' }}
+            style={{ borderColor: '#e5e1d8', color: '#6b6560', backgroundColor: 'white' }}
           >
             Clear
           </button>
@@ -427,7 +451,7 @@ export function RoadmapView({
       {data.items.length === 0 ? (
         <div
           className="rounded-lg border p-8 text-center"
-          style={{ borderColor: '#e5e1d8', backgroundColor: 'white', color: '#8b8680' }}
+          style={{ borderColor: '#e5e1d8', backgroundColor: 'white', color: '#6b6560' }}
         >
           {loading
             ? 'Loading…'
@@ -441,7 +465,7 @@ export function RoadmapView({
           style={{ borderColor: '#e5e1d8', backgroundColor: 'white' }}
         >
           <table className="w-full text-sm">
-            <thead style={{ backgroundColor: '#fafaf7', color: '#8b8680' }}>
+            <thead style={{ backgroundColor: '#fafaf7', color: '#6b6560' }}>
               <tr className="text-left text-xs uppercase tracking-wide">
                 <th className="w-12 px-3 py-2">#</th>
                 <th className="px-3 py-2">Title</th>
@@ -479,7 +503,7 @@ export function RoadmapView({
                     className="cursor-pointer border-t transition-colors hover:bg-[#fafaf7]"
                     style={{
                       borderColor: '#f3efe6',
-                      color: isDismissed ? '#8b8680' : '#1a1a2e',
+                      color: isDismissed ? '#6b6560' : '#1a1a2e',
                       opacity: isDismissed ? 0.6 : 1,
                     }}
                     onClick={(e) => {
@@ -488,7 +512,7 @@ export function RoadmapView({
                       router.push(itemHref)
                     }}
                   >
-                    <td className="px-3 py-2 font-mono text-xs" style={{ color: '#8b8680' }}>
+                    <td className="px-3 py-2 font-mono text-xs" style={{ color: '#6b6560' }}>
                       {index + 1}
                     </td>
                     <td className="px-3 py-2">
@@ -496,7 +520,7 @@ export function RoadmapView({
                         href={itemHref}
                         className="hover:underline"
                         style={{
-                          color: isDismissed ? '#8b8680' : '#1a1a2e',
+                          color: isDismissed ? '#6b6560' : '#1a1a2e',
                           textDecoration: isDismissed ? 'line-through' : 'none',
                         }}
                       >
@@ -516,7 +540,7 @@ export function RoadmapView({
                           style={
                             item.has_prd
                               ? { backgroundColor: '#ecfdf5', color: '#059669' }
-                              : { backgroundColor: '#f5f0eb', color: '#8b8680' }
+                              : { backgroundColor: '#f5f0eb', color: '#6b6560' }
                           }
                           title={
                             item.has_prd
@@ -528,7 +552,7 @@ export function RoadmapView({
                         </span>
                       )}
                       {(item.dismiss_reason || item.reason) && (
-                        <div className="text-xs" style={{ color: '#8b8680' }}>
+                        <div className="text-xs" style={{ color: '#6b6560' }}>
                           {item.dismiss_reason ?? item.reason}
                         </div>
                       )}
@@ -536,7 +560,7 @@ export function RoadmapView({
                     <td className="px-3 py-2">
                       <span
                         className="rounded-full px-2 py-0.5 text-xs"
-                        style={{ backgroundColor: '#f5f0eb', color: '#8b8680' }}
+                        style={{ backgroundColor: '#f5f0eb', color: '#6b6560' }}
                       >
                         {item.category}
                       </span>
@@ -556,7 +580,7 @@ export function RoadmapView({
                           <Link
                             href={`/dashboard/${projectSlug}/clusters/${item.cluster.slug}`}
                             className="text-[10px] hover:underline"
-                            style={{ color: '#8b8680' }}
+                            style={{ color: '#6b6560' }}
                             title="Open cluster detail page (brief, evidence, all linked items)"
                           >
                             ↗
@@ -565,7 +589,7 @@ export function RoadmapView({
                       ) : (
                         <span
                           className="text-xs"
-                          style={{ color: '#8b8680' }}
+                          style={{ color: '#6b6560' }}
                           title="No cluster assigned. Will be filed when the next bootstrap or rollup runs."
                         >
                           unfiled
@@ -610,7 +634,7 @@ function FilterLabel({ children, help }: { children: React.ReactNode; help?: str
   return (
     <span
       className="text-xs uppercase tracking-wide"
-      style={{ color: '#8b8680' }}
+      style={{ color: '#6b6560' }}
       title={help}
     >
       {children}

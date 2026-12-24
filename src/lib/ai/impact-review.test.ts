@@ -95,7 +95,10 @@ describe('classifyImpact', () => {
       [
         { metric: 'a', actual: '19', measured_at: 'now' }, // confirmed
         { metric: 'b', actual: '118', measured_at: 'now' }, // confirmed
-        { metric: 'c', actual: '6', measured_at: 'now' }, // underperformed
+        // 2 of the expected 5 = 40% of the forecast: inside the 25-75%
+        // "underperformed" band. (An actual of 6 is only 20%, which the
+        // classifier — like the 'barely-moved' case above — calls inconclusive.)
+        { metric: 'c', actual: '7', measured_at: 'now' }, // underperformed
       ],
     )
     expect(result.verdict).toBe('confirmed')

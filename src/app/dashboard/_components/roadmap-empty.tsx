@@ -69,7 +69,7 @@ export function RoadmapEmpty({ projectId }: { projectId: string | null }) {
 
       <p
         className="mt-2 max-w-sm text-sm leading-relaxed"
-        style={{ color: '#8b8680' }}
+        style={{ color: '#6b6560' }}
       >
         {projectId
           ? 'Signals are ready. Generate your first AI-powered roadmap now, or wait for the hourly auto-generation.'

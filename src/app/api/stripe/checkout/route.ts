@@ -1,12 +1,16 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { getStripe } from '@/lib/stripe/client'
 import { TIERS, type TierName } from '@/lib/constants/tiers'
 import {
   CheckoutConfigurationError,
   getCheckoutPriceId,
-  getSubscriptionData,
 } from '@/lib/stripe/checkout-config'
+import {
+  createCheckoutDeps,
+  startCheckout,
+} from '@/lib/stripe/checkout-session'
 import { getSiteUrl } from '@/lib/site-config'
 
 export async function POST(request: Request) {
@@ -58,65 +62,20 @@ export async function POST(request: Request) {
     stripe_customer_id: string | null
     stripe_subscription_id: string | null
   }
-  if (org.stripe_subscription_id) {
-    return NextResponse.json(
-      { error: 'Use Manage Billing to change an existing subscription.' },
-      { status: 409 },
-    )
-  }
 
-  let customerId = org.stripe_customer_id
-  const hadExistingCustomer = Boolean(customerId)
-
-  // Create Stripe customer if needed
-  if (!customerId) {
-    const customer = await getStripe().customers.create({
-      email: user.email,
-      metadata: { org_id: org.id, user_id: user.id },
-    })
-    customerId = customer.id
-
-    const { error: customerUpdateError } = await supabase
-      .from('orgs')
-      .update({ stripe_customer_id: customerId })
-      .eq('id', org.id)
-    if (customerUpdateError) {
-      return NextResponse.json(
-        { error: 'Unable to save billing customer' },
-        { status: 500 },
-      )
-    }
-  }
-
-  const previousSubscriptions = hadExistingCustomer
-    ? await getStripe().subscriptions.list({
-        customer: customerId,
-        status: 'all',
-        limit: 1,
-      })
-    : null
-  const hasSubscriptionHistory = Boolean(previousSubscriptions?.data.length)
-
-  const appUrl = getSiteUrl()
-
-  const session = await getStripe().checkout.sessions.create({
-    customer: customerId,
-    mode: 'subscription',
-    line_items: [
-      {
-        price: priceId,
-        quantity: 1,
-      },
-    ],
-    metadata: { org_id: org.id, tier },
-    subscription_data: {
-      ...getSubscriptionData(hasSubscriptionHistory),
-      metadata: { org_id: org.id, tier },
+  // The session client above proved the caller belongs to this org. From here
+  // on the org is addressed by that id only; the service-role client is needed
+  // because signed-in users cannot write billing columns (migration 00016).
+  const result = await startCheckout(
+    {
+      org,
+      user: { id: user.id, email: user.email },
+      tier,
+      priceId,
+      appUrl: getSiteUrl(),
     },
-    allow_promotion_codes: true,
-    success_url: `${appUrl}/dashboard?billing=success`,
-    cancel_url: `${appUrl}/dashboard?billing=cancelled`,
-  })
+    createCheckoutDeps(getStripe, createAdminClient),
+  )
 
-  return NextResponse.json({ url: session.url })
+  return NextResponse.json(result.body, { status: result.status })
 }

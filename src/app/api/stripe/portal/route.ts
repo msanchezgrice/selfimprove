@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { getStripe } from '@/lib/stripe/client'
 import { getSiteUrl } from '@/lib/site-config'
+import { openBillingPortal } from '@/lib/stripe/portal-session'
 
 export async function POST() {
   const supabase = await createClient()
@@ -26,12 +27,17 @@ export async function POST() {
     return NextResponse.json({ error: 'No billing account' }, { status: 400 })
   }
 
-  const appUrl = getSiteUrl()
+  const result = await openBillingPortal(
+    {
+      customerId: org.stripe_customer_id,
+      returnUrl: `${getSiteUrl()}/dashboard`,
+    },
+    {
+      // Resolved inside the call so a missing key is a handled JSON error.
+      createPortalSession: (params) =>
+        getStripe().billingPortal.sessions.create(params),
+    },
+  )
 
-  const session = await getStripe().billingPortal.sessions.create({
-    customer: org.stripe_customer_id,
-    return_url: `${appUrl}/dashboard`,
-  })
-
-  return NextResponse.json({ url: session.url })
+  return NextResponse.json(result.body, { status: result.status })
 }

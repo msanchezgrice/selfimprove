@@ -53,7 +53,7 @@ export function SignalsEmpty({ slug }: { slug: string }) {
         Waiting for first signals...
       </h2>
 
-      <p className="mt-2 max-w-sm text-sm leading-relaxed" style={{ color: '#8b8680' }}>
+      <p className="mt-2 max-w-sm text-sm leading-relaxed" style={{ color: '#6b6560' }}>
         Install the widget on your site or connect an integration to start
         receiving signals.
       </p>

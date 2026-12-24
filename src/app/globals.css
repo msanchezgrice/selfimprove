@@ -6,7 +6,8 @@
   --surface-2: #f5f0eb;
   --border: #e8e4de;
   --text: #1a1a2e;
-  --text-secondary: #8b8680;
+  /* 5.4:1 on --bg, 4.9:1 on --surface-2 (was #8b8680 at 3.4:1, below WCAG AA for body text) */
+  --text-secondary: #6b6560;
   --accent: #0d9488;
   --accent-teal: #0d9488;
   --accent-indigo: #6366f1;
@@ -45,6 +46,13 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Visible keyboard focus everywhere; :where() keeps specificity at zero so components can override. */
+:where(a, button, input, select, textarea, summary, [role="button"], [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
 @keyframes pulse-dot {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.4; }
@@ -75,4 +83,31 @@ body {
 
 .pilot-video-fade.is-fading-out {
   opacity: 0;
+}
+
+/* Mobile navigation sheet (src/app/_components/mobile-nav-menu.tsx) */
+@keyframes mobile-nav-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes mobile-nav-sheet-in {
+  from { opacity: 0; transform: translateY(-8px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.mobile-nav-backdrop {
+  animation: mobile-nav-backdrop-in 0.18s ease-out;
+}
+
+.mobile-nav-sheet {
+  animation: mobile-nav-sheet-in 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transform-origin: top center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-nav-backdrop,
+  .mobile-nav-sheet {
+    animation: none;
+  }
 }

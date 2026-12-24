@@ -70,7 +70,7 @@ function CodeBlock({
       >
         <span
           className="text-xs font-medium"
-          style={{ color: '#8b8680' }}
+          style={{ color: '#6b6560' }}
         >
           {label}
         </span>
@@ -135,7 +135,7 @@ Signals API: ${widgetHost}/api/signals
           >
             Add the feedback widget
           </h2>
-          <p className="text-sm" style={{ color: '#8b8680' }}>
+          <p className="text-sm" style={{ color: '#6b6560' }}>
             One line of code. Adds a &ldquo;Something off?&rdquo; button to every page.
           </p>
         </div>
@@ -148,7 +148,7 @@ Signals API: ${widgetHost}/api/signals
       >
         <p
           className="text-xs font-semibold mb-2 uppercase tracking-wide"
-          style={{ color: '#8b8680' }}
+          style={{ color: '#6b6560' }}
         >
           Preview
         </p>
@@ -164,7 +164,7 @@ Signals API: ${widgetHost}/api/signals
             <span className="text-sm font-medium">Something off?</span>
           </div>
         </div>
-        <p className="text-xs mt-2" style={{ color: '#8b8680' }}>
+        <p className="text-xs mt-2" style={{ color: '#6b6560' }}>
           Expands on click. Collapses when done. Zero layout shift.
         </p>
       </div>
@@ -172,7 +172,7 @@ Signals API: ${widgetHost}/api/signals
       {/* Script tag */}
       <p
         className="text-xs font-semibold uppercase tracking-wider mb-1.5"
-        style={{ color: '#8b8680' }}
+        style={{ color: '#6b6560' }}
       >
         Script tag (any framework)
       </p>
@@ -192,7 +192,7 @@ Signals API: ${widgetHost}/api/signals
       {/* Agent prompt */}
       <p
         className="text-xs font-semibold uppercase tracking-wider mb-1.5 mt-5"
-        style={{ color: '#8b8680' }}
+        style={{ color: '#6b6560' }}
       >
         Or paste this to your AI coding agent
       </p>
@@ -221,7 +221,7 @@ Signals API: ${widgetHost}/api/signals
           }}
           placeholder="bug, confusing, slow, missing feature, love it"
         />
-        <p className="text-xs mt-1" style={{ color: '#8b8680' }}>
+        <p className="text-xs mt-1" style={{ color: '#6b6560' }}>
           Comma-separated. Users pick from these when leaving feedback.
         </p>
       </div>
@@ -247,13 +247,13 @@ Signals API: ${widgetHost}/api/signals
           >
             Tell your coding agent about Ships Itself
           </h3>
-          <p className="text-xs" style={{ color: '#8b8680' }}>
+          <p className="text-xs" style={{ color: '#6b6560' }}>
             Optional &mdash; gives your AI coding agent context about the live roadmap
           </p>
         </div>
       </div>
 
-      <p className="text-sm mb-3" style={{ color: '#8b8680' }}>
+      <p className="text-sm mb-3" style={{ color: '#6b6560' }}>
         If you use Claude Code, Cursor, or Codex, adding this context to your agent config means
         your agent can reference the live roadmap and user evidence when building features.
       </p>
@@ -276,7 +276,7 @@ Signals API: ${widgetHost}/api/signals
           </span>
         </div>
         <div className="p-4">
-          <p className="text-xs mb-3" style={{ color: '#8b8680' }}>
+          <p className="text-xs mb-3" style={{ color: '#6b6560' }}>
             Copy this into your CLAUDE.md, .cursorrules, or agent system prompt.
             This gives your coding agent context about the live product roadmap so it can
             reference real user evidence when building features.
@@ -327,7 +327,7 @@ Signals API: ${widgetHost}/api/signals
           </span>
         </div>
         <div className="p-4">
-          <p className="text-xs mb-3" style={{ color: '#8b8680' }}>
+          <p className="text-xs mb-3" style={{ color: '#6b6560' }}>
             Paste this into your coding agent to have it check what users are asking for:
           </p>
           <CodeBlock copyText={agentQuickPrompt} copyLabel="Copy prompt" label="Prompt">

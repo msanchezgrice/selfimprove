@@ -48,9 +48,9 @@ turn_span_id: ""
 - PostHog needs Personal API key (phx_), not Project key (phc_) — documented in UI
 
 ## Critical References
-- Handoff specs: `~/.gstack/projects/msanchezgrice-asoprs/selfimprove-phase1-handoff.md`, `selfimprove-session2-handoff.md`
-- Briefs/icebox spec: `~/.gstack/projects/msanchezgrice-asoprs/selfimprove-briefs-icebox-spec.html`
-- CLI spec: `~/.gstack/projects/msanchezgrice-asoprs/selfimprove-cli-spec.html`
+- Handoff specs: `~/.gstack/projects/<workspace>/selfimprove-phase1-handoff.md`, `selfimprove-session2-handoff.md`
+- Briefs/icebox spec: `~/.gstack/projects/<workspace>/selfimprove-briefs-icebox-spec.html`
+- CLI spec: `~/.gstack/projects/<workspace>/selfimprove-cli-spec.html`
 
 ## Recent changes
 - `src/app/api/cli/init/route.ts` — zero-signup onboarding via GitHub token, magic link for new users

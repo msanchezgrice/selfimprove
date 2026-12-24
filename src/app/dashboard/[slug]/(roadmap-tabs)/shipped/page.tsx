@@ -23,7 +23,7 @@ export default async function ShippedPage() {
           <h1 className="text-xl font-semibold" style={{ color: '#1a1a2e' }}>
             Shipped
           </h1>
-          <p className="text-sm" style={{ color: '#8b8680' }}>
+          <p className="text-sm" style={{ color: '#6b6560' }}>
             {items?.length ?? 0} items
           </p>
         </div>
@@ -71,7 +71,7 @@ export default async function ShippedPage() {
           >
             Nothing shipped yet
           </h2>
-          <p style={{ fontSize: '0.85rem', color: '#8b8680' }}>
+          <p style={{ fontSize: '0.85rem', color: '#6b6560' }}>
             Shipped features will appear here
           </p>
         </div>

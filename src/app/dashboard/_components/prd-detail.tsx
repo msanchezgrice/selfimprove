@@ -83,7 +83,7 @@ function MetricCard({ label, value }: { label: string; value: string }) {
       <span className="text-lg font-semibold tabular-nums" style={{ color: '#1a1a2e' }}>
         {value}
       </span>
-      <span className="text-xs" style={{ color: '#8b8680' }}>
+      <span className="text-xs" style={{ color: '#6b6560' }}>
         {label}
       </span>
     </div>
@@ -206,7 +206,7 @@ function WhyThisMatters({
               <code style={{ fontSize: '12px' }}>{evt}</code>
             </>
           ) : null}
-          <span style={{ color: '#8b8680' }}>
+          <span style={{ color: '#6b6560' }}>
             {' '}({sig.type}, {new Date(sig.created_at).toLocaleDateString()})
           </span>
         </span>
@@ -234,7 +234,7 @@ function WhyThisMatters({
 
   if (lines.length === 0) {
     return (
-      <p className="text-sm" style={{ color: '#8b8680' }}>
+      <p className="text-sm" style={{ color: '#6b6560' }}>
         Not enough context to synthesize a rationale yet. Generate a PRD or
         run the daily pipeline to attach evidence.
       </p>
@@ -247,7 +247,7 @@ function WhyThisMatters({
         <li key={i}>
           <span
             className="mr-2 inline-block rounded px-1.5 py-0.5 text-[10px] font-medium uppercase"
-            style={{ backgroundColor: '#f5f0eb', color: '#8b8680' }}
+            style={{ backgroundColor: '#f5f0eb', color: '#6b6560' }}
           >
             {line.label}
           </span>
@@ -438,7 +438,7 @@ export function PRDDetail({ item, cluster = null, originatingSignal = null }: PR
                       {est.baseline} &rarr; {est.predicted}
                     </span>
                   </div>
-                  <p className="text-xs" style={{ color: '#8b8680' }}>
+                  <p className="text-xs" style={{ color: '#6b6560' }}>
                     {est.reasoning}
                   </p>
                 </div>
@@ -529,7 +529,7 @@ export function PRDDetail({ item, cluster = null, originatingSignal = null }: PR
                       className="mt-0.5 shrink-0 w-4 h-4 rounded border flex items-center justify-center"
                       style={{ borderColor: '#e8e4de' }}
                     >
-                      <span className="text-[10px]" style={{ color: '#8b8680' }}>
+                      <span className="text-[10px]" style={{ color: '#6b6560' }}>
                         {i + 1}
                       </span>
                     </span>
@@ -552,7 +552,7 @@ export function PRDDetail({ item, cluster = null, originatingSignal = null }: PR
                       {file.path ?? String(file)}
                     </code>
                     {file.change && (
-                      <span className="ml-2" style={{ color: '#8b8680' }}>
+                      <span className="ml-2" style={{ color: '#6b6560' }}>
                         &mdash; {file.change}
                       </span>
                     )}
@@ -572,7 +572,7 @@ export function PRDDetail({ item, cluster = null, originatingSignal = null }: PR
                 </ul>
               )}
               {prd.rollback && (
-                <p className="text-sm" style={{ color: '#8b8680' }}>
+                <p className="text-sm" style={{ color: '#6b6560' }}>
                   <strong style={{ color: '#1a1a2e' }}>Rollback:</strong> {prd.rollback}
                 </p>
               )}
@@ -585,11 +585,11 @@ export function PRDDetail({ item, cluster = null, originatingSignal = null }: PR
                 {(prd.success_metrics as Array<{ metric: string; baseline: string; target: string; measurement: string }>).map((m, i) => (
                   <div key={i} className="rounded-lg p-3" style={{ backgroundColor: '#f5f0eb' }}>
                     <p className="text-sm font-medium" style={{ color: '#1a1a2e' }}>{m.metric}</p>
-                    <div className="flex gap-4 mt-1 text-xs" style={{ color: '#8b8680' }}>
+                    <div className="flex gap-4 mt-1 text-xs" style={{ color: '#6b6560' }}>
                       <span>Baseline: <strong style={{ color: '#1a1a2e' }}>{m.baseline}</strong></span>
                       <span>Target: <strong style={{ color: '#059669' }}>{m.target}</strong></span>
                     </div>
-                    <p className="text-xs mt-1" style={{ color: '#8b8680' }}>Measured via: {m.measurement}</p>
+                    <p className="text-xs mt-1" style={{ color: '#6b6560' }}>Measured via: {m.measurement}</p>
                   </div>
                 ))}
               </div>
@@ -602,8 +602,8 @@ export function PRDDetail({ item, cluster = null, originatingSignal = null }: PR
                 {(prd.analytics_events as Array<{ event_name: string; properties: string; trigger: string }>).map((e, i) => (
                   <div key={i} className="rounded-lg border p-3" style={{ borderColor: '#e8e4de' }}>
                     <code className="text-sm font-medium" style={{ color: '#6366f1' }}>{e.event_name}</code>
-                    <p className="text-xs mt-1" style={{ color: '#8b8680' }}>Properties: {e.properties}</p>
-                    <p className="text-xs" style={{ color: '#8b8680' }}>Trigger: {e.trigger}</p>
+                    <p className="text-xs mt-1" style={{ color: '#6b6560' }}>Properties: {e.properties}</p>
+                    <p className="text-xs" style={{ color: '#6b6560' }}>Trigger: {e.trigger}</p>
                   </div>
                 ))}
               </div>
@@ -619,27 +619,27 @@ export function PRDDetail({ item, cluster = null, originatingSignal = null }: PR
                     <p className="text-xs mb-3" style={{ color: '#6366f1', fontStyle: 'italic' }}>{exp.hypothesis}</p>
                     <div className="grid grid-cols-2 gap-3 text-xs">
                       <div>
-                        <span className="font-medium" style={{ color: '#8b8680' }}>Control:</span>
+                        <span className="font-medium" style={{ color: '#6b6560' }}>Control:</span>
                         <p style={{ color: '#1a1a2e' }}>{exp.control}</p>
                       </div>
                       <div>
-                        <span className="font-medium" style={{ color: '#8b8680' }}>Variant:</span>
+                        <span className="font-medium" style={{ color: '#6b6560' }}>Variant:</span>
                         <p style={{ color: '#1a1a2e' }}>{exp.variant}</p>
                       </div>
                       <div>
-                        <span className="font-medium" style={{ color: '#8b8680' }}>Primary Metric:</span>
+                        <span className="font-medium" style={{ color: '#6b6560' }}>Primary Metric:</span>
                         <p style={{ color: '#1a1a2e' }}>{exp.metric}</p>
                       </div>
                       <div>
-                        <span className="font-medium" style={{ color: '#8b8680' }}>Expected Lift:</span>
+                        <span className="font-medium" style={{ color: '#6b6560' }}>Expected Lift:</span>
                         <p style={{ color: '#059669', fontWeight: 600 }}>{exp.expected_lift}</p>
                       </div>
                       <div>
-                        <span className="font-medium" style={{ color: '#8b8680' }}>Sample Size:</span>
+                        <span className="font-medium" style={{ color: '#6b6560' }}>Sample Size:</span>
                         <p style={{ color: '#1a1a2e' }}>{exp.sample_size}</p>
                       </div>
                       <div>
-                        <span className="font-medium" style={{ color: '#8b8680' }}>Duration:</span>
+                        <span className="font-medium" style={{ color: '#6b6560' }}>Duration:</span>
                         <p style={{ color: '#1a1a2e' }}>{exp.duration}</p>
                       </div>
                     </div>
@@ -658,7 +658,7 @@ export function PRDDetail({ item, cluster = null, originatingSignal = null }: PR
           <p className="text-sm mb-1" style={{ color: '#1a1a2e' }}>
             Detailed PRD not generated yet.
           </p>
-          <p className="text-xs mb-4" style={{ color: '#8b8680' }}>
+          <p className="text-xs mb-4" style={{ color: '#6b6560' }}>
             Above is the brief synthesized from the cluster + originating signal.
             Click below to generate the full spec (problem, solution, files,
             risks, success metrics).
@@ -727,7 +727,7 @@ export function PRDDetail({ item, cluster = null, originatingSignal = null }: PR
                 setRefineFeedback('')
               }}
               className="px-3 py-2 rounded-lg text-sm font-medium cursor-pointer"
-              style={{ color: '#8b8680' }}
+              style={{ color: '#6b6560' }}
             >
               Cancel
             </button>
@@ -792,7 +792,7 @@ export function PRDDetail({ item, cluster = null, originatingSignal = null }: PR
                   setDismissReason('')
                 }}
                 className="px-3 py-2 rounded-lg text-sm font-medium cursor-pointer"
-                style={{ color: '#8b8680' }}
+                style={{ color: '#6b6560' }}
               >
                 Cancel
               </button>
@@ -857,7 +857,7 @@ export function PRDDetail({ item, cluster = null, originatingSignal = null }: PR
               setFeedbackNote('')
             }}
             className="px-3 py-1.5 rounded-lg text-sm font-medium cursor-pointer"
-            style={{ color: '#8b8680' }}
+            style={{ color: '#6b6560' }}
           >
             Cancel
           </button>

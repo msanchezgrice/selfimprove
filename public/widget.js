@@ -1,3 +1,21 @@
+/*
+ * Ships Itself feedback widget.
+ *
+ * <script src="https://shipsitself.com/widget.js" data-project="..." async></script>
+ *
+ * Optional attributes:
+ *   data-color, data-position (bottom-right|bottom-left), data-style (pill|button|tab),
+ *   data-text, data-tags, data-voice, data-api
+ *   data-avoid       "controls" (default) hides the floating trigger while it would sit
+ *                    on top of a link, button, form field or code block; "content" also
+ *                    yields to text and media; "off" disables the behaviour.
+ *   data-hide-below  viewport width in px below which the floating trigger is not shown
+ *                    (use together with an inline trigger).
+ *
+ * Inline triggers: any element with a `data-shipsitself-feedback` attribute opens the
+ * panel when clicked. `window.ShipsItself.open() / close() / toggle()` do the same from code.
+ * The floating trigger also steps aside while the host page shows a modal dialog.
+ */
 (function () {
   'use strict';
 
@@ -14,6 +32,8 @@
     tags: (script.getAttribute('data-tags') || 'bug,feature,improvement,question').split(',').map(t => t.trim()),
     voice: script.getAttribute('data-voice') === 'true',
     api: script.getAttribute('data-api') || productUrl,
+    avoid: (script.getAttribute('data-avoid') || 'controls').toLowerCase(),
+    hideBelow: parseInt(script.getAttribute('data-hide-below') || '', 10) || 0,
   };
 
   if (!config.projectId) {
@@ -65,7 +85,7 @@
     *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
 
     .si-trigger{
-      position:fixed;bottom:20px;${isLeft ? 'left' : 'right'}:20px;
+      position:fixed;bottom:calc(20px + env(safe-area-inset-bottom,0px));${isLeft ? 'left' : 'right'}:20px;
       z-index:2147483646;display:flex;align-items:center;gap:8px;
       background:${config.color};color:#fff;border:none;cursor:pointer;
       font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
@@ -74,6 +94,7 @@
       transition:transform .2s,opacity .2s;
     }
     .si-trigger:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(0,0,0,.2);}
+    .si-trigger:focus-visible{outline:2px solid #fff;outline-offset:0;box-shadow:0 0 0 4px ${config.color};}
 
     /* pill */
     .si-trigger--pill{border-radius:50px;padding:12px 20px;}
@@ -91,11 +112,13 @@
     .si-trigger--tab:hover{transform:translateY(-50%) ${isLeft ? 'translateX(2px)' : 'translateX(-2px)'};}
 
     .si-trigger.si-hidden{pointer-events:none;opacity:0;transform:scale(.9);}
+    /* stepping aside: over a control/code block, or while the page shows a modal */
+    .si-trigger.si-avoiding{pointer-events:none;opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s .2s;}
 
     /* panel */
     .si-panel{
-      position:fixed;bottom:80px;${isLeft ? 'left' : 'right'}:20px;
-      z-index:2147483647;width:340px;max-height:400px;
+      position:fixed;bottom:calc(80px + env(safe-area-inset-bottom,0px));${isLeft ? 'left' : 'right'}:20px;
+      z-index:2147483647;width:min(340px,calc(100vw - 40px));max-height:min(400px,calc(100vh - 100px));
       background:#fff;border-radius:16px;
       box-shadow:0 12px 40px rgba(0,0,0,.12),0 0 0 1px rgba(0,0,0,.05);
       font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
@@ -188,30 +211,41 @@
     /* mobile */
     @media(max-width:480px){
       .si-trigger--pill,.si-trigger--button{
-        bottom:16px;${isLeft ? 'left' : 'right'}:16px;
+        bottom:calc(16px + env(safe-area-inset-bottom,0px));${isLeft ? 'left' : 'right'}:16px;
         padding:10px 16px;font-size:13px;
       }
       .si-trigger--tab{display:none;}
       .si-panel,.si-panel--tab{
-        left:12px;right:12px;bottom:68px;top:auto;
+        left:12px;right:12px;bottom:calc(68px + env(safe-area-inset-bottom,0px));top:auto;
         width:auto;max-height:calc(100vh - 96px);border-radius:16px;
         transform:translateY(16px);
         overflow-y:auto;
       }
       .si-panel.si-open,.si-panel--tab.si-open{transform:translateY(0);}
     }
+    ${config.hideBelow > 0 ? `
+    /* data-hide-below: no floating trigger on small viewports (inline triggers still open the panel) */
+    @media(max-width:${config.hideBelow - 1}px){
+      .si-trigger{display:none !important;}
+      .si-panel,.si-panel--tab{bottom:calc(16px + env(safe-area-inset-bottom,0px));}
+    }` : ''}
   `;
   shadow.appendChild(styles);
 
   // --- Trigger button ---
   const trigger = document.createElement('button');
+  trigger.type = 'button';
   trigger.className = `si-trigger si-trigger--${config.style}`;
   trigger.textContent = config.text;
+  trigger.setAttribute('aria-haspopup', 'dialog');
+  trigger.setAttribute('aria-expanded', 'false');
   shadow.appendChild(trigger);
 
   // --- Panel ---
   const panel = document.createElement('div');
   panel.className = `si-panel${config.style === 'tab' ? ' si-panel--tab' : ''}`;
+  panel.setAttribute('role', 'dialog');
+  panel.setAttribute('aria-label', config.text);
   panel.innerHTML = `
     <div class="si-panel__header">
       <span class="si-panel__title">${config.text}</span>
@@ -276,10 +310,117 @@
   function toggle(forceOpen) {
     isOpen = typeof forceOpen === 'boolean' ? forceOpen : !isOpen;
     panel.classList.toggle('si-open', isOpen);
+    trigger.setAttribute('aria-expanded', String(isOpen));
     if (config.style !== 'tab') {
       trigger.classList.toggle('si-hidden', isOpen);
     }
+    if (!isOpen) scheduleAvoidCheck();
   }
+
+  // --- Stay out of the way -------------------------------------------------
+  // The floating trigger must never block the host page: it steps aside while
+  // it would cover something the visitor needs to click or read exactly, and
+  // while the page is showing its own modal/drawer.
+  const AVOID_CONTROLS = 'a[href],button,input,select,textarea,label,summary,[role="button"],[role="link"],[role="tab"],[role="menuitem"],[contenteditable]:not([contenteditable="false"]),pre,code,kbd,samp,iframe,video,[data-shipsitself-avoid]';
+  const AVOID_MEDIA = 'img,picture,svg,canvas,table';
+
+  function isInlineScrollLocked() {
+    const root = document.documentElement;
+    const pageBody = document.body;
+    return root.style.overflow === 'hidden' || root.style.overflowY === 'hidden' ||
+      pageBody.style.overflow === 'hidden' || pageBody.style.overflowY === 'hidden' ||
+      root.hasAttribute('data-scroll-locked') || pageBody.hasAttribute('data-scroll-locked');
+  }
+  // App shells that are permanently scroll-locked must not hide the trigger forever.
+  const lockedAtLoad = isInlineScrollLocked();
+
+  function pageHasModal() {
+    if (isInlineScrollLocked() && !lockedAtLoad) return true;
+    const modals = document.querySelectorAll('[aria-modal="true"],dialog[open]');
+    for (let i = 0; i < modals.length; i++) {
+      if (modals[i].getClientRects().length > 0) return true;
+    }
+    return false;
+  }
+
+  function textIntersects(el, rect) {
+    const nodes = el.childNodes;
+    const range = document.createRange();
+    for (let i = 0, seen = 0; i < nodes.length && seen < 20; i++) {
+      const node = nodes[i];
+      if (node.nodeType !== 3 || !node.nodeValue.trim()) continue;
+      seen++;
+      range.selectNodeContents(node);
+      const boxes = range.getClientRects();
+      for (let b = 0; b < boxes.length; b++) {
+        const box = boxes[b];
+        if (box.right > rect.left && box.left < rect.right && box.bottom > rect.top && box.top < rect.bottom) return true;
+      }
+    }
+    return false;
+  }
+
+  function coversPageContent() {
+    if (config.avoid === 'off') return false;
+    const rect = trigger.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return false;
+    const yieldToContent = config.avoid === 'content';
+    // Sample a grid over the trigger plus a clearance margin. With the grid
+    // step no larger than the margin, anything at least STEP px in each
+    // dimension that touches the trigger contains a sample point, so a line
+    // of text that only clips the trigger's edge is still found.
+    const STEP = 8;
+    const area = {
+      left: rect.left - STEP, right: rect.right + STEP,
+      top: rect.top - STEP, bottom: rect.bottom + STEP,
+    };
+    const checked = [];
+    for (let x = area.left; x <= area.right; x += STEP) {
+      for (let y = area.top; y <= area.bottom; y += STEP) {
+        if (x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight) continue;
+        const stack = document.elementsFromPoint(x, y);
+        for (let k = 0; k < stack.length; k++) {
+          const el = stack[k];
+          if (el === host || el === document.documentElement || el === document.body) continue;
+          // Only the topmost page element under this point matters, once.
+          if (checked.indexOf(el) !== -1) break;
+          checked.push(el);
+          if (el.closest(AVOID_CONTROLS)) return true;
+          if (yieldToContent && (el.closest(AVOID_MEDIA) || textIntersects(el, area))) return true;
+          break;
+        }
+      }
+    }
+    return false;
+  }
+
+  function checkAvoid() {
+    if (isOpen && config.style !== 'tab') return;
+    const stepAside = pageHasModal() || coversPageContent();
+    trigger.classList.toggle('si-avoiding', stepAside);
+    if (stepAside) trigger.setAttribute('tabindex', '-1');
+    else trigger.removeAttribute('tabindex');
+  }
+
+  // Re-evaluate only once things settle, so the trigger never flickers mid-scroll.
+  let avoidTimer = null;
+  function scheduleAvoidCheck() {
+    if (avoidTimer) clearTimeout(avoidTimer);
+    avoidTimer = setTimeout(function () { avoidTimer = null; checkAvoid(); }, 140);
+  }
+
+  window.addEventListener('scroll', scheduleAvoidCheck, { passive: true, capture: true });
+  window.addEventListener('resize', scheduleAvoidCheck, { passive: true });
+  window.addEventListener('load', scheduleAvoidCheck);
+  if (typeof MutationObserver !== 'undefined') {
+    const observer = new MutationObserver(scheduleAvoidCheck);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class', 'data-scroll-locked'] });
+    observer.observe(document.body, {
+      attributes: true, attributeFilter: ['style', 'class', 'data-scroll-locked', 'aria-modal', 'open'],
+      childList: true, subtree: true,
+    });
+  }
+  scheduleAvoidCheck();
 
   function resetForm() {
     textarea.value = '';
@@ -310,6 +451,23 @@
   trigger.addEventListener('click', () => toggle());
   closeBtn.addEventListener('click', () => toggle(false));
   textarea.addEventListener('input', updateSendState);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && isOpen) toggle(false);
+  });
+
+  // Inline triggers: <a data-shipsitself-feedback> / <button data-shipsitself-feedback>
+  document.addEventListener('click', function (e) {
+    const target = e.target && e.target.closest ? e.target.closest('[data-shipsitself-feedback]') : null;
+    if (!target) return;
+    e.preventDefault();
+    toggle(true);
+  });
+
+  window.ShipsItself = Object.assign(window.ShipsItself || {}, {
+    open: function () { toggle(true); },
+    close: function () { toggle(false); },
+    toggle: function () { toggle(); },
+  });
 
   // --- Send feedback ---
   sendBtn.addEventListener('click', async () => {

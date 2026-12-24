@@ -21,7 +21,7 @@ export default function BlogPage() {
         <div className="mt-12 grid gap-6">
           {BLOG_POSTS.map((post) => (
             <article key={post.slug} className="rounded-2xl border border-[#e8e4de] bg-white p-7">
-              <p className="text-xs font-medium uppercase tracking-wide text-[#8b8680]">{post.readingTime}</p>
+              <p className="text-xs font-medium uppercase tracking-wide text-[#6b6560]">{post.readingTime}</p>
               <h2 className="mt-2 text-2xl font-semibold text-[#1a1a2e]">
                 <Link className="hover:text-[#0d9488]" href={`/blog/${post.slug}`}>{post.title}</Link>
               </h2>

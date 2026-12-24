@@ -1,4 +1,8 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
+
+import { LOGIN_URL } from '@/lib/app-routes'
+import { getSiteUrl } from '@/lib/site-config'
 
 export const metadata: Metadata = {
   title: 'Agent Setup Instructions',
@@ -6,10 +10,13 @@ export const metadata: Metadata = {
   alternates: { canonical: '/setup' },
 }
 
-export default function SetupPage() {
-  return (
-    <pre style={{ fontFamily: 'monospace', whiteSpace: 'pre-wrap', padding: '20px', maxWidth: '800px' }}>
-{`# Ships Itself Setup Instructions
+/**
+ * This page is read by coding agents ("Read <site>/setup and follow the
+ * instructions"), so the instructions stay a single plain-text <pre> block.
+ * The surrounding frame is only there so a human who lands here knows what
+ * they are looking at and where to go instead.
+ */
+const SETUP_INSTRUCTIONS = `# Ships Itself Setup Instructions
 
 Set up Ships Itself for this project by following these steps:
 
@@ -17,7 +24,7 @@ Set up Ships Itself for this project by following these steps:
 Run: gh auth token
 
 ## Step 2: Create the project
-curl -X POST ${process.env.NEXT_PUBLIC_APP_URL || 'https://shipsitself.com'}/api/cli/init \\
+curl -X POST ${getSiteUrl()}/api/cli/init \\
   -H "Authorization: Bearer YOUR_GITHUB_TOKEN" \\
   -H "Content-Type: application/json" \\
   -d '{"repo_url": "YOUR_REPO_URL", "site_url": "YOUR_SITE_URL"}'
@@ -36,7 +43,36 @@ Your AI-generated product roadmap will populate within minutes.
 - Imports your GitHub issues as signals
 - Generates a prioritized product roadmap with PRDs
 - You manage everything from the web dashboard
-`}
-    </pre>
+`
+
+export default function SetupPage() {
+  return (
+    <div className="min-h-screen bg-[#faf8f5]">
+      <header className="border-b border-[#e8e4de] bg-white">
+        <div className="mx-auto flex max-w-3xl items-center justify-between px-5 py-4 sm:px-6">
+          <Link href="/" className="text-lg font-bold tracking-tight text-[#1a1a2e] no-underline">
+            Ships <span className="text-[#0d9488]">Itself</span>
+          </Link>
+          <Link
+            href={LOGIN_URL}
+            className="rounded-lg bg-[#0d9488] px-4 py-2 text-sm font-semibold text-white no-underline transition-colors hover:bg-[#0f766e]"
+          >
+            Set up in the browser
+          </Link>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-3xl px-5 py-10 sm:px-6 sm:py-14">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#0d9488]">For coding agents</p>
+        <p className="mt-2 max-w-xl text-sm leading-6 text-[#6b6560]">
+          These instructions are written for Claude Code, Cursor, or Codex. Point your agent at this page and it
+          will connect the project for you.
+        </p>
+
+        <pre className="mt-6 whitespace-pre-wrap break-words rounded-2xl border border-[#e8e4de] bg-white p-5 font-mono text-[13px] leading-[1.75] text-[#1a1a2e] shadow-[0_1px_2px_rgba(26,26,46,0.04)] sm:p-7 sm:text-sm">
+          {SETUP_INSTRUCTIONS}
+        </pre>
+      </main>
+    </div>
   )
 }

@@ -123,11 +123,16 @@ export function inferUpstream(
   const role = classifyEvent(eventName)
   if (role === 'top') return null
 
-  const lower = eventName.toLowerCase()
-  const prefix = lower.split('_').slice(0, -1).join('_')
+  const segments = eventName.toLowerCase().split('_')
 
-  // Same-prefix pair (e.g. landing_cta_clicked → landing_page_viewed).
-  if (prefix.length > 0) {
+  // Same-prefix pair (e.g. landing_cta_clicked → landing_page_viewed). Try
+  // the longest shared prefix first (onboarding_step_completed →
+  // onboarding_step_viewed), then shorter ones down to the first segment:
+  // dropping only the last segment gives `landing_cta`, which never matches
+  // `landing_page_viewed`.
+  for (let length = segments.length - 1; length >= 1; length--) {
+    const prefix = segments.slice(0, length).join('_')
+    if (prefix.length === 0) continue
     const samePrefix = allEvents
       .filter((other) => other !== eventName && other.toLowerCase().startsWith(prefix))
       .map((other) => ({ name: other, role: classifyEvent(other) }))
@@ -305,7 +310,7 @@ export function detectAnomaly(
         baseline,
         observed: next.count7d,
         deltaPct: move,
-        severity: severityFor(mag, [0.07, 0.10, 0.13, 0.17]),
+        severity: trendSeverity(mag, COUNT_TREND_THRESHOLD, COUNT_DROP_THRESHOLD),
         reason: `${next.eventName} count ${isDrop ? 'down' : 'up'} ${pct(move)} week-over-week (${baseline} → ${next.count7d}).`,
       }
     }
@@ -352,7 +357,7 @@ export function detectAnomaly(
         baseline,
         observed,
         deltaPct: move,
-        severity: severityFor(mag, [0.07, 0.10, 0.13, 0.16]),
+        severity: trendSeverity(mag, RATE_TREND_THRESHOLD, RATE_DROP_THRESHOLD),
         reason: `${next.eventName}/${next.upstreamEvent} conversion ${isDrop ? 'down' : 'up'} ${pct(move)} (${ratePct(baseline)} → ${ratePct(observed)}).`,
       }
     }
@@ -374,6 +379,17 @@ function severityFor(delta: number, thresholds: [number, number, number, number]
   if (delta < thresholds[2]) return 3
   if (delta < thresholds[3]) return 4
   return 5
+}
+
+/**
+ * Trend-tier moves are the quiet ones, so they must never outrank an anomaly.
+ * Anomaly severities start at 2 (`severityFor` with a move at or above its
+ * first threshold), so trends get 1 below the midpoint between the trend
+ * threshold and the drop threshold, and 2 at or above it. Using `severityFor`
+ * here graded a 12% trend as 3 and an 18% trend as 5 — above a 30% count drop.
+ */
+function trendSeverity(delta: number, bandStart: number, bandEnd: number): 1 | 2 {
+  return delta < (bandStart + bandEnd) / 2 ? 1 : 2
 }
 
 function pct(value: number): string {

@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { callClaude } from '@/lib/ai/call-claude'
 import { getGitHubToken } from '@/lib/github/get-token'
-import { validatePublicUrl } from '@/lib/validate-url'
+import { fetchPublicUrl, UnsafeUrlError, validatePublicUrl } from '@/lib/validate-url'
 import { checkRateLimit } from '@/lib/rate-limit'
 
 interface ProductContext {
@@ -80,11 +80,13 @@ export async function POST(
     if (!urlCheck.valid) {
       console.warn(`SSRF blocked: ${project.site_url} — ${urlCheck.error}`)
     } else try {
-      const response = await fetch(project.site_url, {
+      // Redirects are followed manually and every hop is re-validated, so a
+      // public URL cannot bounce the request to an internal address.
+      const response = await fetchPublicUrl(project.site_url, {
         headers: { 'User-Agent': 'Ships-Itself-Bot/1.0' },
-        signal: AbortSignal.timeout(10000),
+        timeoutMs: 10000,
       })
-      const html = await response.text()
+      const html = response.text
 
       // Extract useful text
       const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i)
@@ -104,7 +106,10 @@ export async function POST(
         .trim()
         .slice(0, 3000)
       signals.push(`SITE TEXT (first 3000 chars): ${textContent}`)
-    } catch {
+    } catch (err) {
+      if (err instanceof UnsafeUrlError) {
+        console.warn(`SSRF blocked: ${project.site_url} — ${err.message}`)
+      }
       signals.push('SITE: Could not fetch')
     }
   }
@@ -197,6 +202,9 @@ Based on this information:
       schemaName: 'product_context',
       model: 'claude-haiku-4-5-20251001',
       maxTokens: 1024,
+      // Interactive request with a small output: fail fast instead of
+      // holding the connection for the wrapper's batch-sized default.
+      timeoutMs: 60_000,
     })
 
     return NextResponse.json(context)

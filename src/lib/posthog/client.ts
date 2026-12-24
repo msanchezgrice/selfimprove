@@ -19,6 +19,8 @@
  * events, not querying. We're querying.
  */
 
+import { validatePublicUrl } from '@/lib/validate-url'
+
 export type PostHogConfig = {
   host: string
   apiKey: string
@@ -53,6 +55,73 @@ export type FunnelResult = {
 }
 
 const DEFAULT_HOST = 'https://us.posthog.com'
+const DEFAULT_TIMEOUT_MS = 30_000
+
+/**
+ * `host` and `projectId` come from `posthog_subscriptions`, a row org members
+ * can write. Without these checks the server would send an authenticated
+ * request to whatever address the row names (internal services, metadata
+ * endpoints), so every request goes through here first.
+ *
+ * Messages are fixed strings: safe to surface to the user.
+ */
+export class PostHogConfigError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'PostHogConfigError'
+  }
+}
+
+/** Validated `scheme://host[/prefix]` with no trailing slash. */
+async function resolveApiOrigin(config: PostHogConfig): Promise<string> {
+  let parsed: URL
+  try {
+    parsed = new URL(config.host)
+  } catch {
+    throw new PostHogConfigError('PostHog host is not a valid URL')
+  }
+  if (parsed.protocol !== 'https:') {
+    throw new PostHogConfigError('PostHog host must use https')
+  }
+  if (parsed.username || parsed.password) {
+    throw new PostHogConfigError('PostHog host must not contain credentials')
+  }
+  const check = await validatePublicUrl(parsed.href)
+  if (!check.valid) {
+    throw new PostHogConfigError(`PostHog host is not allowed: ${check.error}`)
+  }
+  return `${parsed.origin}${parsed.pathname.replace(/\/+$/, '')}`
+}
+
+/** Validated `…/api/projects/<numeric id>` base for project-scoped endpoints. */
+async function resolveProjectApiBase(config: PostHogConfig): Promise<string> {
+  if (!/^\d+$/.test(String(config.projectId))) {
+    throw new PostHogConfigError('PostHog project id must be numeric')
+  }
+  return `${await resolveApiOrigin(config)}/api/projects/${config.projectId}`
+}
+
+/**
+ * All PostHog requests: never follow redirects (a redirect would carry the
+ * bearer token to, or pull a response from, an unvalidated address) and
+ * always carry a timeout.
+ */
+function posthogFetch(url: string, init: RequestInit = {}): Promise<Response> {
+  return fetch(url, {
+    ...init,
+    redirect: 'error',
+    signal: init.signal ?? AbortSignal.timeout(DEFAULT_TIMEOUT_MS),
+  })
+}
+
+/**
+ * Upstream response bodies stay in server logs. They are never put in thrown
+ * error messages, which callers return to the user.
+ */
+async function logUpstreamFailure(label: string, res: Response): Promise<void> {
+  const body = await res.text().catch(() => '')
+  console.warn(`[posthog] ${label} failed`, { status: res.status, body: body.slice(0, 400) })
+}
 
 /**
  * Run a HogQL query and return the rows.
@@ -63,12 +132,12 @@ export async function runHogQL(
   query: string,
   options: { timeoutMs?: number } = {},
 ): Promise<{ columns: string[]; rows: unknown[][] }> {
-  const url = `${config.host.replace(/\/$/, '')}/api/projects/${config.projectId}/query/`
+  const url = `${await resolveProjectApiBase(config)}/query/`
   const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), options.timeoutMs ?? 30_000)
+  const timeout = setTimeout(() => controller.abort(), options.timeoutMs ?? DEFAULT_TIMEOUT_MS)
 
   try {
-    const res = await fetch(url, {
+    const res = await posthogFetch(url, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${config.apiKey}`,
@@ -81,8 +150,8 @@ export async function runHogQL(
     })
 
     if (!res.ok) {
-      const body = await res.text()
-      throw new Error(`PostHog HogQL ${res.status}: ${body.slice(0, 400)}`)
+      await logUpstreamFailure('HogQL query', res)
+      throw new Error(`PostHog HogQL ${res.status}`)
     }
 
     const json = (await res.json()) as { columns?: string[]; results?: unknown[][] }
@@ -265,6 +334,8 @@ export async function createHogQLAlert(
     subscribedUserIds?: number[]
   },
 ): Promise<{ alertId: string; insightId: string } | null> {
+  const apiBase = await resolveProjectApiBase(config)
+
   // Resolve a subscriber list (PostHog requires at least one).
   let subscribedUsers = args.subscribedUserIds ?? []
   if (subscribedUsers.length === 0) {
@@ -276,8 +347,8 @@ export async function createHogQLAlert(
     )
   }
 
-  const insightUrl = `${config.host.replace(/\/$/, '')}/api/projects/${config.projectId}/insights/`
-  const insightRes = await fetch(insightUrl, {
+  const insightUrl = `${apiBase}/insights/`
+  const insightRes = await posthogFetch(insightUrl, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${config.apiKey}`,
@@ -296,7 +367,8 @@ export async function createHogQLAlert(
     }),
   })
   if (!insightRes.ok) {
-    throw new Error(`insight create ${insightRes.status}: ${(await insightRes.text()).slice(0, 300)}`)
+    await logUpstreamFailure('insight create', insightRes)
+    throw new Error(`insight create ${insightRes.status}`)
   }
   const insight = (await insightRes.json()) as { id?: number; short_id?: string }
   const insightId = typeof insight.id === 'number' ? insight.id : null
@@ -304,9 +376,9 @@ export async function createHogQLAlert(
     throw new Error('insight create returned no id')
   }
 
-  const alertUrl = `${config.host.replace(/\/$/, '')}/api/projects/${config.projectId}/alerts/`
+  const alertUrl = `${apiBase}/alerts/`
   const delta = Math.abs(args.deltaThreshold ?? 0.2)
-  const alertRes = await fetch(alertUrl, {
+  const alertRes = await posthogFetch(alertUrl, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${config.apiKey}`,
@@ -331,7 +403,8 @@ export async function createHogQLAlert(
     }),
   })
   if (!alertRes.ok) {
-    throw new Error(`alert create ${alertRes.status}: ${(await alertRes.text()).slice(0, 300)}`)
+    await logUpstreamFailure('alert create', alertRes)
+    throw new Error(`alert create ${alertRes.status}`)
   }
   const alert = (await alertRes.json()) as { id?: string }
   if (!alert.id) throw new Error('alert create returned no id')
@@ -345,7 +418,7 @@ export async function createHogQLAlert(
  */
 async function resolveDefaultSubscribers(config: PostHogConfig): Promise<number[]> {
   try {
-    const res = await fetch(`${config.host.replace(/\/$/, '')}/api/users/@me/`, {
+    const res = await posthogFetch(`${await resolveApiOrigin(config)}/api/users/@me/`, {
       headers: { Authorization: `Bearer ${config.apiKey}` },
     })
     if (!res.ok) return []
@@ -395,12 +468,13 @@ export async function listInsights(
   options: { limit?: number } = {},
 ): Promise<InsightWithKind[]> {
   const limit = options.limit ?? 50
-  const url = `${config.host.replace(/\/$/, '')}/api/projects/${config.projectId}/insights/?limit=${limit}&saved=true`
-  const res = await fetch(url, {
+  const url = `${await resolveProjectApiBase(config)}/insights/?limit=${limit}&saved=true`
+  const res = await posthogFetch(url, {
     headers: { Authorization: `Bearer ${config.apiKey}` },
   })
   if (!res.ok) {
-    throw new Error(`PostHog list insights ${res.status}: ${(await res.text()).slice(0, 300)}`)
+    await logUpstreamFailure('list insights', res)
+    throw new Error(`PostHog list insights ${res.status}`)
   }
   const json = (await res.json()) as { results?: PostHogInsight[] }
   const results = json.results ?? []
@@ -454,8 +528,8 @@ export async function getInsightSnapshot(
   // re-computes saved insights on its own cadence. Pass forceRefresh:true
   // when the caller really needs an up-to-the-second value.
   const refresh = options.forceRefresh ? '?refresh=force_blocking' : ''
-  const url = `${config.host.replace(/\/$/, '')}/api/projects/${config.projectId}/insights/${shortId}/${refresh}`
-  const res = await fetch(url, {
+  const url = `${await resolveProjectApiBase(config)}/insights/${encodeURIComponent(shortId)}/${refresh}`
+  const res = await posthogFetch(url, {
     headers: { Authorization: `Bearer ${config.apiKey}` },
   })
   if (!res.ok) {

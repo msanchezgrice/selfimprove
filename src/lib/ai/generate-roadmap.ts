@@ -516,6 +516,9 @@ ${roiFocusInstruction}${focus ? `\nThe focus mode raises: ${focus.raises.join(',
         'Generate prioritized roadmap items from user signals and the brain context.',
       model,
       maxTokens: 16384,
+      // 16k output tokens can take longer than the 200s default budget; stay
+      // just inside the 300s function limit instead of failing a slow success.
+      timeoutMs: 260_000,
     })
 
     // --------------------------------------------------------------

@@ -23,7 +23,7 @@ export default async function BuildingPage() {
           <h1 className="text-xl font-semibold" style={{ color: '#1a1a2e' }}>
             Building
           </h1>
-          <p className="text-sm" style={{ color: '#8b8680' }}>
+          <p className="text-sm" style={{ color: '#6b6560' }}>
             {items?.length ?? 0} items
           </p>
         </div>
@@ -56,7 +56,7 @@ export default async function BuildingPage() {
           >
             Nothing building yet
           </h2>
-          <p style={{ fontSize: '0.85rem', color: '#8b8680' }}>
+          <p style={{ fontSize: '0.85rem', color: '#6b6560' }}>
             Move features to &quot;Building&quot; when you start work
           </p>
         </div>

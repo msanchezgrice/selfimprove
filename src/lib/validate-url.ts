@@ -107,3 +107,121 @@ function isPrivateIP(ip: string): boolean {
 
   return false
 }
+
+/** Thrown by `fetchPublicUrl` when a URL (or a redirect hop) is not a public HTTP(S) target. */
+export class UnsafeUrlError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'UnsafeUrlError'
+  }
+}
+
+export interface FetchPublicUrlOptions {
+  headers?: Record<string, string>
+  /** Overall budget for every hop plus reading the body. Default 10s. */
+  timeoutMs?: number
+  /** Redirects to follow before giving up. Default 5. */
+  maxRedirects?: number
+  /** Body bytes to read; the rest is discarded. 0 skips the body. Default 2MB. */
+  maxBytes?: number
+}
+
+export interface FetchPublicUrlResult {
+  ok: boolean
+  status: number
+  headers: Headers
+  /** Final URL after redirects. */
+  url: string
+  /** Body decoded as UTF-8, at most `maxBytes` bytes of it. */
+  text: string
+  truncated: boolean
+}
+
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308])
+
+/**
+ * GET a user-supplied URL without trusting where it leads.
+ *
+ * `validatePublicUrl` alone only vets the first hostname; a plain `fetch`
+ * then follows redirects, so a public URL that 302s to 169.254.169.254 or an
+ * RFC1918 host would be fetched. This follows redirects by hand and
+ * re-validates every hop (scheme + resolved address) before requesting it.
+ *
+ * Throws `UnsafeUrlError` for a blocked target or too many redirects, and the
+ * underlying fetch / timeout error otherwise.
+ */
+export async function fetchPublicUrl(
+  urlString: string,
+  options: FetchPublicUrlOptions = {},
+): Promise<FetchPublicUrlResult> {
+  const { headers, timeoutMs = 10_000, maxRedirects = 5, maxBytes = 2_000_000 } = options
+  const signal = AbortSignal.timeout(timeoutMs)
+
+  let current = urlString
+  for (let hop = 0; ; hop++) {
+    const check = await validatePublicUrl(current)
+    if (!check.valid) {
+      throw new UnsafeUrlError(`Blocked URL${hop > 0 ? ' (redirect target)' : ''}: ${check.error}`)
+    }
+
+    const response = await fetch(current, { headers, redirect: 'manual', signal })
+
+    const location = REDIRECT_STATUSES.has(response.status) ? response.headers.get('location') : null
+    if (location) {
+      await response.body?.cancel().catch(() => {})
+      if (hop >= maxRedirects) {
+        throw new UnsafeUrlError(`Too many redirects (max ${maxRedirects})`)
+      }
+      try {
+        current = new URL(location, current).href
+      } catch {
+        throw new UnsafeUrlError('Blocked URL (redirect target): Invalid URL')
+      }
+      continue
+    }
+
+    const { text, truncated } = await readCappedText(response, maxBytes)
+    return {
+      ok: response.ok,
+      status: response.status,
+      headers: response.headers,
+      url: current,
+      text,
+      truncated,
+    }
+  }
+}
+
+async function readCappedText(
+  response: Response,
+  maxBytes: number,
+): Promise<{ text: string; truncated: boolean }> {
+  if (!response.body) return { text: '', truncated: false }
+  if (maxBytes <= 0) {
+    await response.body.cancel().catch(() => {})
+    return { text: '', truncated: false }
+  }
+
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let text = ''
+  let received = 0
+  let truncated = false
+
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    const remaining = maxBytes - received
+    if (value.byteLength > remaining) {
+      text += decoder.decode(value.subarray(0, remaining), { stream: true })
+      truncated = true
+      await reader.cancel().catch(() => {})
+      break
+    }
+    received += value.byteLength
+    text += decoder.decode(value, { stream: true })
+  }
+
+  text += decoder.decode()
+  return { text, truncated }
+}

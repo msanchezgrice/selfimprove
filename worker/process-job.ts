@@ -1,9 +1,20 @@
 import { execFileSync, ExecFileSyncOptions } from 'child_process'
 import { createClient } from '@supabase/supabase-js'
-import { mkdtemp, rm, writeFile, readFile } from 'fs/promises'
+import { mkdtemp, rm } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
+import { runClaude } from './claude-invocation'
 import { decryptIfNeeded, sanitizeErrorMessage } from './crypto'
+import type { BuildJob } from './job-queue'
+import { GIT_TIMEOUT_MS, PR_REQUEST_TIMEOUT_MS } from './limits'
+import {
+  UNTRUSTED_TREE_GIT_OPTIONS,
+  assertNoWorkerScaffolding,
+  authenticatedRemoteUrl,
+  publicRemoteUrl,
+  resolveDefaultBranch,
+  snapshotGitConfig,
+} from './repo-guards'
 
 const supabase = createClient(
   process.env.SUPABASE_URL!,
@@ -12,22 +23,12 @@ const supabase = createClient(
 
 function run(cmd: string, args: string[], opts?: ExecFileSyncOptions): string {
   return execFileSync(cmd, args, {
-    timeout: 120_000, // 2min default for git commands
+    timeout: GIT_TIMEOUT_MS, // default for git commands; keep MAX_GIT_COMMANDS_PER_JOB in limits.ts in sync
     env: { ...process.env },
     stdio: ['pipe', 'pipe', 'pipe'],
     ...opts,
     encoding: 'utf-8', // must come last so spread can't override to Buffer
   }).trim()
-}
-
-interface BuildJob {
-  id: string
-  roadmap_item_id: string | null
-  project_id: string
-  job_type: 'implement' | 'scan'
-  repo_url: string
-  github_token: string
-  prompt: string
 }
 
 export async function processJob(job: BuildJob): Promise<Record<string, unknown>> {
@@ -45,9 +46,10 @@ export async function processJob(job: BuildJob): Promise<Record<string, unknown>
     if (!repoMatch) throw new Error('Invalid repo URL')
     const repo = repoMatch[1].replace(/\.git$/, '')
 
-    const cloneUrl = `https://x-access-token:${githubToken}@github.com/${repo}.git`
     console.log(`[worker] Cloning ${repo}...`)
-    run('git', ['clone', '--depth', '50', cloneUrl, workDir])
+    run('git', ['clone', '--depth', '50', authenticatedRemoteUrl(repo, githubToken), workDir])
+    // Do not leave the token in .git/config, where the Claude run could read it.
+    run('git', ['remote', 'set-url', 'origin', publicRemoteUrl(repo)], { cwd: workDir })
 
     if (job.job_type === 'implement') {
       return await runImplement(job, workDir, repo, githubToken)
@@ -65,6 +67,10 @@ export async function processJob(job: BuildJob): Promise<Record<string, unknown>
 async function runImplement(job: BuildJob, workDir: string, repo: string, githubToken: string): Promise<Record<string, unknown>> {
   const cwdOpts: ExecFileSyncOptions = { cwd: workDir }
 
+  // The PR base. Read it now: right after the clone HEAD is still the
+  // repository's default branch, and a failure here costs no Claude run.
+  const defaultBranch = resolveDefaultBranch((args) => run('git', args, cwdOpts))
+
   // Set git identity for commits
   run('git', [
     'config',
@@ -78,47 +84,33 @@ async function runImplement(job: BuildJob, workDir: string, repo: string, github
 
   console.log(`[worker] Running Claude Code for implementation...`)
 
-  // Write prompt and constraints to temp files
-  const promptFile = join(workDir, '.selfimprove-prompt.txt')
-  await writeFile(promptFile, job.prompt)
-
-  // Add CLAUDE.md to prevent Claude from running npm install (OOM risk)
-  const claudeMd = join(workDir, 'CLAUDE.md')
-  await writeFile(claudeMd, `# Worker Constraints
-- Do NOT run npm install, npm ci, or any package manager install commands
-- Do NOT run the dev server or build commands
-- Focus only on editing source files to implement the requested changes
-- Dependencies are already installed
-- Make minimal, focused changes
-`)
-
-  const claudeTimeout: ExecFileSyncOptions = { cwd: workDir, timeout: 1_800_000 }
-
-  let stdout = ''
+  // Nothing is written into the work tree: the prompt goes via argv and the
+  // worker constraints via --append-system-prompt (see claude-invocation.ts).
+  const restoreGitConfig = snapshotGitConfig(workDir)
+  let stdout: string
   try {
-    // Read prompt file in Node.js instead of using $(cat ...) shell substitution
-    const promptContent = await readFile(promptFile, 'utf-8')
-    stdout = run('claude', ['-p', promptContent, '--allowedTools', 'Edit,Write,Read,Glob,Grep', '--output-format', 'text'], claudeTimeout)
-  } catch (err) {
-    console.log('[worker] First attempt failed, retrying with simplified prompt...')
-    // Retry with a simpler, more focused prompt
-    const simplePrompt = `Make the following changes to the codebase. Be minimal and focused.\n\n${job.prompt.slice(0, 2000)}`
-    stdout = run('claude', ['-p', simplePrompt, '--allowedTools', 'Edit,Write,Read,Glob,Grep', '--output-format', 'text'], claudeTimeout)
+    stdout = await runClaude({ mode: 'implement', prompt: job.prompt, cwd: workDir, spawn: run })
+  } finally {
+    restoreGitConfig()
   }
 
   console.log(`[worker] Claude Code output: ${stdout.slice(0, 500)}`)
 
-  const diffStat = run('git', ['diff', '--stat'], cwdOpts)
-  const untrackedFiles = run('git', ['ls-files', '--others', '--exclude-standard'], cwdOpts)
+  // From here on the work tree and .git/ are untrusted (see repo-guards.ts).
+  const git = (args: string[]) => run('git', [...UNTRUSTED_TREE_GIT_OPTIONS, ...args], cwdOpts)
+
+  const diffStat = git(['diff', '--stat'])
+  const untrackedFiles = git(['ls-files', '--others', '--exclude-standard'])
 
   if (!diffStat && !untrackedFiles) {
     throw new Error('Claude Code made no changes')
   }
 
-  run('git', ['add', '-A'], cwdOpts)
+  git(['add', '-A'])
+  assertNoWorkerScaffolding(git(['diff', '--cached', '--name-status', '--no-renames']))
   const commitMsg = `feat: ${job.prompt.slice(0, 50).replace(/"/g, "'").replace(/\n/g, ' ')}...\n\nImplemented by Ships Itself AI`
-  run('git', ['commit', '-m', commitMsg], cwdOpts)
-  run('git', ['push', 'origin', branchName], cwdOpts)
+  git(['commit', '-m', commitMsg])
+  git(['push', authenticatedRemoteUrl(repo, githubToken), branchName])
 
   const prBody = `## Auto-Implementation\n\n${job.prompt.slice(0, 500)}\n\n---\n*Auto-implemented by [Ships Itself](${process.env.NEXT_PUBLIC_APP_URL || 'https://shipsitself.com'})*`
 
@@ -134,8 +126,9 @@ async function runImplement(job: BuildJob, workDir: string, repo: string, github
       title: job.prompt.slice(0, 80),
       body: prBody,
       head: branchName,
-      base: 'main',
+      base: defaultBranch,
     }),
+    signal: AbortSignal.timeout(PR_REQUEST_TIMEOUT_MS),
   })
 
   if (!prRes.ok) {
@@ -168,29 +161,8 @@ async function runImplement(job: BuildJob, workDir: string, repo: string, github
 async function runScan(job: BuildJob, workDir: string): Promise<Record<string, unknown>> {
   console.log(`[worker] Running Claude Code for codebase scan...`)
 
-  const promptFile = join(workDir, '.selfimprove-prompt.txt')
-  await writeFile(promptFile, job.prompt)
-
-  // Add constraints for scan (read-only, no installs)
-  const claudeMd = join(workDir, 'CLAUDE.md')
-  await writeFile(claudeMd, `# Worker Constraints
-- Do NOT run npm install or any package manager commands
-- Do NOT modify any files — this is a read-only scan
-- Focus on reading and analyzing the codebase
-`)
-
-  const claudeTimeout: ExecFileSyncOptions = { cwd: workDir, timeout: 1_800_000 }
-
-  let stdout = ''
-  try {
-    // Read prompt file in Node.js instead of using $(cat ...) shell substitution
-    const promptContent = await readFile(promptFile, 'utf-8')
-    stdout = run('claude', ['-p', promptContent, '--allowedTools', 'Read,Glob,Grep', '--output-format', 'text'], claudeTimeout)
-  } catch (err) {
-    console.log('[worker] First scan attempt failed, retrying with simplified prompt...')
-    const simplePrompt = `Analyze this codebase. Be concise.\n\n${job.prompt.slice(0, 2000)}`
-    stdout = run('claude', ['-p', simplePrompt, '--allowedTools', 'Read,Glob,Grep', '--output-format', 'text'], claudeTimeout)
-  }
+  // Read-only constraints go via --append-system-prompt; nothing is written into the clone.
+  const stdout = await runClaude({ mode: 'scan', prompt: job.prompt, cwd: workDir, spawn: run })
 
   let findings: Array<Record<string, unknown>> = []
   try {

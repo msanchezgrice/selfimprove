@@ -65,7 +65,7 @@ export function SignalsFeed({ signals }: SignalsFeedProps) {
               className="px-3 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition-colors duration-150 cursor-pointer"
               style={{
                 backgroundColor: isActive ? '#6366f1' : 'transparent',
-                color: isActive ? '#ffffff' : '#8b8680',
+                color: isActive ? '#ffffff' : '#6b6560',
               }}
             >
               {tab.label}
@@ -81,7 +81,7 @@ export function SignalsFeed({ signals }: SignalsFeedProps) {
             className="rounded-xl border bg-white px-6 py-12 text-center"
             style={{ borderColor: '#e8e4de' }}
           >
-            <p className="text-sm" style={{ color: '#8b8680' }}>
+            <p className="text-sm" style={{ color: '#6b6560' }}>
               No signals match this filter.
             </p>
           </div>
@@ -134,11 +134,11 @@ export function SignalsFeed({ signals }: SignalsFeedProps) {
                       title={`Weight: ${signal.weight}`}
                     />
                     {/* Expand indicator */}
-                    <span className="text-xs" style={{ color: '#8b8680' }}>
+                    <span className="text-xs" style={{ color: '#6b6560' }}>
                       {isExpanded ? '\u25B2' : '\u25BC'}
                     </span>
                     {/* Timestamp */}
-                    <span className="text-xs whitespace-nowrap" style={{ color: '#8b8680' }}>
+                    <span className="text-xs whitespace-nowrap" style={{ color: '#6b6560' }}>
                       {timeAgo(signal.created_at)}
                     </span>
                   </div>
@@ -169,7 +169,7 @@ export function SignalsFeed({ signals }: SignalsFeedProps) {
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-xs truncate max-w-[240px] transition-colors hover:underline"
-                        style={{ color: '#8b8680' }}
+                        style={{ color: '#6b6560' }}
                         onClick={(e) => e.stopPropagation()}
                       >
                         {pageUrl.replace(/^https?:\/\//, '')}
@@ -194,13 +194,13 @@ export function SignalsFeed({ signals }: SignalsFeedProps) {
                       {Object.entries(meta).map(([key, value]) => (
                         value != null && (
                           <div key={key}>
-                            <span className="text-xs font-medium uppercase" style={{ color: '#8b8680' }}>{key.replace(/_/g, ' ')}</span>
+                            <span className="text-xs font-medium uppercase" style={{ color: '#6b6560' }}>{key.replace(/_/g, ' ')}</span>
                             <p className="text-xs break-all" style={{ color: '#1a1a2e' }}>{typeof value === 'object' ? JSON.stringify(value) : String(value)}</p>
                           </div>
                         )
                       ))}
                     </div>
-                    <div className="flex gap-4 mt-2 text-xs" style={{ color: '#8b8680' }}>
+                    <div className="flex gap-4 mt-2 text-xs" style={{ color: '#6b6560' }}>
                       <span>Weight: {signal.weight}</span>
                       <span>Processed: {signal.processed ? 'Yes' : 'No'}</span>
                       <span>Created: {new Date(signal.created_at).toLocaleString()}</span>
