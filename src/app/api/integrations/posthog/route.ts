@@ -3,6 +3,15 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { SIGNAL_WEIGHTS } from '@/lib/constants/signal-weights'
 
+/** The fields of a PostHog `/api/event/` result this route reads. */
+interface PostHogEvent {
+  event: string
+  properties?: Record<string, unknown> & {
+    $exception_message?: string
+    $current_url?: string
+  }
+}
+
 export async function POST(request: Request) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -47,11 +56,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'PostHog API error' }, { status: eventsRes.status })
     }
 
-    const data = await eventsRes.json()
+    const data = (await eventsRes.json()) as { results?: PostHogEvent[] }
     const events = data.results || []
 
     // Filter for interesting events (errors, rage clicks, slow pages)
-    const interestingEvents = events.filter((e: any) => {
+    const interestingEvents = events.filter((e) => {
       const name = e.event || ''
       return (
         name.includes('$exception') ||
@@ -64,7 +73,7 @@ export async function POST(request: Request) {
     })
 
     // Group by event type and create signals
-    const eventGroups = new Map<string, any[]>()
+    const eventGroups = new Map<string, PostHogEvent[]>()
     for (const event of interestingEvents.slice(0, 50)) {
       const key = event.event
       const existing = eventGroups.get(key) || []
@@ -95,9 +104,11 @@ export async function POST(request: Request) {
         content = `${groupedEvents.length} rage click(s) detected. Users are frustrated — check the affected pages.`
       } else if (eventName === '$pageleave') {
         title = `High bounce rate pages`
-        const pages = groupedEvents.map((e: any) => e.properties?.$current_url).filter(Boolean)
+        const pages = groupedEvents
+          .map((e) => e.properties?.$current_url)
+          .filter((url): url is string => Boolean(url))
         const pageCounts = new Map<string, number>()
-        pages.forEach((p: string) => pageCounts.set(p, (pageCounts.get(p) || 0) + 1))
+        pages.forEach((p) => pageCounts.set(p, (pageCounts.get(p) || 0) + 1))
         const topPages = [...pageCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5)
         content = `Top bounce pages:\n${topPages.map(([url, count]) => `- ${url} (${count} exits)`).join('\n')}`
       } else {

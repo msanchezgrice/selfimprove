@@ -94,7 +94,7 @@ export function FocusPicker({ projectId, currentFocus, note }: FocusPickerProps)
       </div>
 
       <label className="mt-4 block text-xs" style={{ color: '#6f665e' }}>
-        Note (optional — shows up in the focus page's change summary)
+        Note (optional — shows up in the focus page&apos;s change summary)
       </label>
       <textarea
         value={noteDraft}

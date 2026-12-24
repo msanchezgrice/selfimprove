@@ -119,8 +119,11 @@ describe('signalSimilarity', () => {
     const a = makeSignal({ title: 'Login Bug', content: 'page broken' })
     const b = makeSignal({ title: 'Login Bug', content: 'different issue' })
     const c = makeSignal({ title: 'Dark Mode', content: 'different issue' })
-    // a & b share title, so they should be more similar than b & c
-    expect(signalSimilarity(a, b)).toBeGreaterThan(signalSimilarity(b, c))
+    // a & b share only their title; a & c share nothing. If the title were
+    // ignored both pairs would score 0. (Comparing against b & c proves
+    // nothing: they share their content, which weighs the same as a title.)
+    expect(signalSimilarity(a, c)).toBe(0)
+    expect(signalSimilarity(a, b)).toBeGreaterThan(signalSimilarity(a, c))
   })
 })
 

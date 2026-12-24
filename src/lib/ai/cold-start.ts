@@ -1,6 +1,6 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { SIGNAL_WEIGHTS } from '@/lib/constants/signal-weights'
-import { validatePublicUrl } from '@/lib/validate-url'
+import { fetchPublicUrl, UnsafeUrlError, validatePublicUrl } from '@/lib/validate-url'
 
 interface SiteAnalysis {
   title: string
@@ -41,12 +41,13 @@ export async function analyzeSite(siteUrl: string): Promise<SiteAnalysis> {
   }
 
   try {
-    // Fetch the homepage
-    const response = await fetch(siteUrl, {
+    // Fetch the homepage. Redirects are followed manually and every hop is
+    // re-validated, so a public URL cannot bounce us to an internal address.
+    const response = await fetchPublicUrl(siteUrl, {
       headers: { 'User-Agent': 'Ships-Itself-Bot/1.0' },
-      signal: AbortSignal.timeout(10000),
+      timeoutMs: 10000,
     })
-    const html = await response.text()
+    const html = response.text
 
     // Extract title
     const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i)
@@ -225,13 +226,16 @@ export async function analyzeSite(siteUrl: string): Promise<SiteAnalysis> {
     // -----------------------------------------------------------------------
     // Side-fetches: sitemap, robots.txt, llms.txt, agents.md, OpenAPI spec
     // -----------------------------------------------------------------------
+    // Only the status matters here, so the bodies are not read (maxBytes: 0).
+    const probe = (path: string) =>
+      fetchPublicUrl(new URL(path, siteUrl).href, { timeoutMs: 5000, maxBytes: 0 })
     const sideFetches = await Promise.allSettled([
-      fetch(new URL('/sitemap.xml', siteUrl).href, { signal: AbortSignal.timeout(5000) }),
-      fetch(new URL('/robots.txt', siteUrl).href, { signal: AbortSignal.timeout(5000) }),
-      fetch(new URL('/llms.txt', siteUrl).href, { signal: AbortSignal.timeout(5000) }),
-      fetch(new URL('/agents.md', siteUrl).href, { signal: AbortSignal.timeout(5000) }),
-      fetch(new URL('/openapi.json', siteUrl).href, { signal: AbortSignal.timeout(5000) }),
-      fetch(new URL('/swagger.json', siteUrl).href, { signal: AbortSignal.timeout(5000) }),
+      probe('/sitemap.xml'),
+      probe('/robots.txt'),
+      probe('/llms.txt'),
+      probe('/agents.md'),
+      probe('/openapi.json'),
+      probe('/swagger.json'),
     ])
 
     // sitemap
@@ -257,8 +261,11 @@ export async function analyzeSite(siteUrl: string): Promise<SiteAnalysis> {
       analysis.agentReadiness.push('No OpenAPI/Swagger spec found at /openapi.json or /swagger.json')
     }
 
-  } catch {
+  } catch (err) {
     // Site unreachable — return empty analysis
+    if (err instanceof UnsafeUrlError) {
+      console.warn(`SSRF blocked in cold-start: ${siteUrl} — ${err.message}`)
+    }
   }
 
   return analysis

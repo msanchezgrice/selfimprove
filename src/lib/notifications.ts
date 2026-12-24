@@ -1,6 +1,7 @@
 import { Resend } from 'resend'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getEmailFromAddress, SITE_URL } from '@/lib/site-config'
+import { TIERS } from '@/lib/constants/tiers'
 
 let _resend: Resend | null = null
 function getResend(): Resend | null {
@@ -19,9 +20,9 @@ function emailTemplate(content: string): string {
       </div>
       ${content}
       <div style="margin-top: 32px; padding-top: 16px; border-top: 1px solid #e8e4de;">
-        <p style="color: #8b8680; font-size: 12px;">
+        <p style="color: #6b6560; font-size: 12px;">
           <a href="${APP_URL}/dashboard" style="color: #6366f1; text-decoration: none;">Open Dashboard</a> ·
-          <a href="${APP_URL}" style="color: #8b8680; text-decoration: none;">Ships Itself</a>
+          <a href="${APP_URL}" style="color: #6b6560; text-decoration: none;">Ships Itself</a>
         </p>
       </div>
     </div>
@@ -63,7 +64,7 @@ export async function sendWelcomeEmail(userId: string) {
     subject: 'Welcome to Ships Itself',
     html: emailTemplate(`
       <h2 style="font-size: 20px; margin: 0 0 8px;">Welcome, ${name}!</h2>
-      <p style="color: #8b8680; font-size: 15px; line-height: 1.6;">
+      <p style="color: #6b6560; font-size: 15px; line-height: 1.6;">
         Your AI Product Manager is ready. Here's what happens next:
       </p>
       <div style="margin: 20px 0; padding: 16px; background: #f5f0eb; border-radius: 10px;">
@@ -100,7 +101,7 @@ export async function sendRoadmapReadyEmail(projectId: string, itemCount: number
     subject: `${project.name}: ${itemCount} new roadmap items`,
     html: emailTemplate(`
       <h2 style="font-size: 20px; margin: 0 0 8px;">${itemCount} new roadmap items for ${project.name}</h2>
-      <p style="color: #8b8680; font-size: 15px; line-height: 1.6;">
+      <p style="color: #6b6560; font-size: 15px; line-height: 1.6;">
         Your AI PM analyzed recent signals and generated ${itemCount} new improvement${itemCount === 1 ? '' : 's'}.
       </p>
       <a href="${APP_URL}/dashboard" style="display: inline-block; padding: 10px 20px; background: #6366f1; color: #fff; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 14px;">View Roadmap</a>
@@ -172,15 +173,15 @@ export async function sendDailyDigest(orgId: string) {
 
   if (newItems && newItems.length > 0) {
     digestHtml += `<div style="margin-bottom: 16px;">
-      <p style="font-size: 13px; color: #8b8680; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">New Roadmap Items</p>`
+      <p style="font-size: 13px; color: #6b6560; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">New Roadmap Items</p>`
     for (const item of newItems.slice(0, 5)) {
       digestHtml += `<div style="padding: 8px 0; border-bottom: 1px solid #e8e4de; font-size: 14px;">
         <strong>${item.title}</strong>
-        <span style="color: #8b8680; font-size: 12px; margin-left: 8px;">ROI: ${item.roi_score}</span>
+        <span style="color: #6b6560; font-size: 12px; margin-left: 8px;">ROI: ${item.roi_score}</span>
       </div>`
     }
     if (newItems.length > 5) {
-      digestHtml += `<p style="font-size: 12px; color: #8b8680;">+${newItems.length - 5} more</p>`
+      digestHtml += `<p style="font-size: 12px; color: #6b6560;">+${newItems.length - 5} more</p>`
     }
     digestHtml += `</div>`
   }
@@ -217,7 +218,91 @@ export async function sendDailyDigest(orgId: string) {
 }
 
 // === Connect Reminder ===
-export async function sendConnectReminder(userId: string, orgId: string, missing: string[]) {
+
+/**
+ * Project ages (in UTC calendar days since creation) on which the setup
+ * reminder goes out: the day the project turns 3 days old, and once more at 7.
+ */
+export const CONNECT_REMINDER_DAYS = [3, 7] as const
+
+export type ConnectStep = 'repo' | 'widget' | 'posthog' | 'sentry'
+
+export interface ConnectReminderDecision {
+  send: boolean
+  /** Which reminder window matched today, if any. */
+  day: number | null
+  missing: ConnectStep[]
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/**
+ * Which reminder window (if any) a project is in today.
+ *
+ * There is no sent-tracking column, so "when" is derived from the project's
+ * age instead. Age is counted in whole UTC calendar days (not elapsed hours):
+ * every instant of a given UTC day yields the same age, so a once-daily cron
+ * hits each window exactly once however its start time drifts, a missed run
+ * is simply skipped (no catch-up), and no project is ever emailed outside its
+ * two windows.
+ */
+export function connectReminderDay(createdAt: string | Date, now: Date): number | null {
+  const createdMs = new Date(createdAt).getTime()
+  const ageDays = Math.floor(now.getTime() / DAY_MS) - Math.floor(createdMs / DAY_MS)
+  return CONNECT_REMINDER_DAYS.find((d) => d === ageDays) ?? null
+}
+
+/**
+ * Pure decision: should this project get a setup reminder today, and for what?
+ *
+ * Integrations the org's plan does not include are not counted as missing —
+ * a free org can never "complete" PostHog or Sentry.
+ */
+export function decideConnectReminder(input: {
+  createdAt: string | Date
+  now: Date
+  tier: string | null | undefined
+  repoUrl: string | null | undefined
+  settings:
+    | {
+        widget_enabled?: boolean | null
+        posthog_api_key?: string | null
+        sentry_dsn?: string | null
+      }
+    | null
+    | undefined
+}): ConnectReminderDecision {
+  const day = connectReminderDay(input.createdAt, input.now)
+
+  const features =
+    input.tier && Object.hasOwn(TIERS, input.tier)
+      ? TIERS[input.tier as keyof typeof TIERS].features
+      : TIERS.free.features
+
+  const missing: ConnectStep[] = []
+  if (!input.repoUrl) missing.push('repo')
+  if (!input.settings?.widget_enabled) missing.push('widget')
+  if (features.posthog && !input.settings?.posthog_api_key) missing.push('posthog')
+  if (features.sentry && !input.settings?.sentry_dsn) missing.push('sentry')
+
+  return { send: day !== null && missing.length > 0, day, missing }
+}
+
+/**
+ * Idempotency key for one project's reminder in one window. Resend drops a
+ * second send with the same key, so a duplicated or re-triggered cron run on
+ * the same day cannot deliver the email twice.
+ */
+export function connectReminderIdempotencyKey(projectId: string, day: number): string {
+  return `connect-reminder/${projectId}/day-${day}`
+}
+
+export async function sendConnectReminder(
+  userId: string,
+  orgId: string,
+  missing: string[],
+  options?: { idempotencyKey?: string },
+) {
   const resend = getResend()
   const from = getEmailFromAddress()
   if (!resend || !from) return
@@ -244,7 +329,7 @@ export async function sendConnectReminder(userId: string, orgId: string, missing
     subject: 'Complete your Ships Itself setup',
     html: emailTemplate(`
       <h2 style="font-size: 20px; margin: 0 0 8px;">Hey ${name}, you're almost there!</h2>
-      <p style="color: #8b8680; font-size: 15px; line-height: 1.6;">
+      <p style="color: #6b6560; font-size: 15px; line-height: 1.6;">
         Complete these steps to get the most out of your AI PM:
       </p>
       <ul style="padding-left: 20px; font-size: 14px; line-height: 2;">
@@ -252,7 +337,8 @@ export async function sendConnectReminder(userId: string, orgId: string, missing
       </ul>
       <a href="${APP_URL}/dashboard" style="display: inline-block; padding: 10px 20px; background: #6366f1; color: #fff; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 14px;">Complete Setup</a>
     `),
-  }).catch(err => console.error('[email] Reminder failed:', err))
+  }, options?.idempotencyKey ? { idempotencyKey: options.idempotencyKey } : undefined)
+    .catch(err => console.error('[email] Reminder failed:', err))
 }
 
 // Keep backward-compatible exports

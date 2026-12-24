@@ -12,7 +12,9 @@ async function mockSupabase(count: number | null) {
     gte: vi.fn().mockResolvedValue({ count }),
   }
   const { createAdminClient } = await import('@/lib/supabase/admin')
-  vi.mocked(createAdminClient).mockReturnValue(chain as any)
+  vi.mocked(createAdminClient).mockReturnValue(
+    chain as unknown as ReturnType<typeof createAdminClient>,
+  )
   return chain
 }
 

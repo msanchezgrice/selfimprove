@@ -59,17 +59,19 @@ describe('clusterItems', () => {
   })
 
   it('emits an unfiled bucket once the cap is hit', () => {
-    // Use 31 totally distinct items so each one wants its own cluster.
+    // Use 31 totally distinct items so each one wants its own cluster. The
+    // titles must share no tokens at all: with a shared boilerplate prefix
+    // their cosine similarity sits far above the clustering threshold and
+    // they all collapse into one cluster, so the cap is never reached.
     const distinctItems = Array.from({ length: 31 }, (_, i) =>
-      item(`r${i}`, `Distinct unique theme number ${i} alpha bravo`),
+      item(`r${i}`, `alpha${i}x bravo${i}x charlie${i}x`),
     )
-    // Differentiate titles so cosine doesn't accidentally cluster them.
-    distinctItems.forEach((it, i) => {
-      it.title = `${it.title} ${'word'.repeat(i + 1)} ${i * 7919}`
-    })
     const drafts = clusterItems(distinctItems)
     const unfiled = drafts.find((d) => d.slug === 'unfiled')
     expect(unfiled).toBeDefined()
     expect(unfiled!.members.length).toBeGreaterThan(0)
+    // 30 real clusters (the cap) plus the sentinel holding the overflow item.
+    expect(drafts).toHaveLength(31)
+    expect(unfiled!.members).toHaveLength(1)
   })
 })
