@@ -41,4 +41,8 @@ export function sanitizeErrorMessage(message: string): string {
   return message
     .replace(/x-access-token:[^@\s]+@/gi, 'x-access-token:[REDACTED]@')
     .replace(/(Bearer\s+)[A-Za-z0-9._:-]+/gi, '$1[REDACTED]')
+    // Bare GitHub tokens (classic/OAuth/user/server/refresh and fine-grained PATs)
+    // that show up outside a clone URL or Authorization header.
+    .replace(/\b(gh[pousr]_)[A-Za-z0-9_]{20,}/g, '$1[REDACTED]')
+    .replace(/\b(github_pat_)[A-Za-z0-9_]{20,}/g, '$1[REDACTED]')
 }
